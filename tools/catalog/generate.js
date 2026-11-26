@@ -65,7 +65,7 @@ function discoverExtensions() {
       const manifest = readJson(manifestFile);
       const metadata = readJson(metadataFile);
       assert(manifest.id === entry.name, `${entry.name}: directory name must match manifest.id`);
-      assert(typeof metadata.description === "string" && metadata.description.trim().length > 0 && metadata.description.length <= 300,
+      assert(Object.keys(metadata).every((key) => ["description", "icon", "homepage", "maintainers"].includes(key)),\n        `${entry.name}: metadata.json contains an unsupported field`);\n      assert(typeof metadata.description === "string" && metadata.description.trim().length > 0 && metadata.description.length <= 300,
         `${entry.name}: metadata.description must contain 1-300 characters`);
       validateWebUrl(metadata.icon ?? null, `${entry.name}: metadata.icon`);
       validateWebUrl(metadata.homepage ?? null, `${entry.name}: metadata.homepage`);
@@ -81,7 +81,7 @@ function validateRelease(release, knownIds) {
   assert(typeof release.id === "string" && knownIds.has(release.id), `release references unknown extension "${release.id}"`);
   assert(typeof release.name === "string" && release.name.trim().length > 0 && release.name.length <= 100, `${release.id}: release name must contain 1-100 characters`);
   assert(validSemver(release.version), `${release.id}: invalid release version "${release.version}"`);
-  assert(Number.isInteger(release.api_version) && release.api_version >= 0, `${release.id}@${release.version}: invalid api_version`);
+  assert(Number.isInteger(release.api_version) && release.api_version >= 0 && release.api_version <= 0xffffffff, `${release.id}@${release.version}: invalid api_version`);
   assert(Array.isArray(release.content_types) && release.content_types.length > 0 &&
     release.content_types.every((value) => ["anime", "manga"].includes(value)) &&
     new Set(release.content_types).size === release.content_types.length,
