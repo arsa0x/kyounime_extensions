@@ -27,7 +27,7 @@ The script filename is controlled by `manifest.entry`. The package contains the 
 
 ## 3. Manifest
 
-Example:
+Minimal example:
 
 ```json
 {
@@ -36,7 +36,7 @@ Example:
   "version": "1.0.0",
   "api_version": 1,
   "content_types": ["anime"],
-  "capabilities": ["ongoing", "search", "details", "media"],
+  "capabilities": ["ongoing"],
   "entry": "index.js",
   "allowed_origins": ["https://example.com"]
 }
@@ -63,7 +63,7 @@ Supported manifest capabilities:
 - `details`
 - `media`
 
-Only declare capabilities that the extension implements. The Rust Core remains authoritative and may reject packages that do not match its current contract.
+Only declare capabilities that the extension implements and exports. When adding an operation, update both the manifest and the default-export object. The Rust Core remains authoritative and may reject packages that do not match its current contract.
 
 An origin must contain only the scheme, host, and optional port, for example `https://example.com`. Do not include a path, query, fragment, username, or password. Network requests are restricted by the host; declaring an origin does not bypass that policy.
 
@@ -71,7 +71,7 @@ An origin must contain only the scheme, host, and optional port, for example `ht
 
 The entry point exports a default object containing the functions declared in the manifest.
 
-A minimal JavaScript example:
+A minimal JavaScript example implementing only `ongoing`:
 
 ```js
 const BASE_URL = "https://example.com";
@@ -79,7 +79,9 @@ const http = new Http(BASE_URL);
 
 export default {
   async ongoing({ page }) {
-    const response = await http.get("/ongoing/");
+    const path = page <= 1 ? "/ongoing/" : `/ongoing/page/${page}/`;
+    const response = await http.get(path);
+
     if (!response.ok) {
       throw new Error(`HTTP ${response.statusCode}`);
     }
@@ -89,29 +91,17 @@ export default {
       id: element.selectFirst("a")?.attr("href") ?? "",
       title: element.selectFirst(".title")?.normalizedText ?? "",
       cover: element.selectFirst("img")?.attr("src"),
-    }));
+    })).filter((item) => item.id && item.title);
 
     return {
       items,
-      has_next: false,
+      has_next: document.selectFirst("a.next") !== undefined,
     };
-  },
-
-  async search({ query, page }) {
-    throw new Error("Search is not implemented yet");
-  },
-
-  async details({ id }) {
-    throw new Error("Details are not implemented yet");
-  },
-
-  async media({ content_id, episode_id }) {
-    throw new Error("Media is not implemented yet");
   },
 };
 ```
 
-The example is a skeleton, not a working scraper. Replace the selectors, URL paths, and return values with the target site's actual structure.
+The example is a skeleton, not a working scraper. Replace the selectors, URL paths, and return values with the target site's actual structure. Its manifest should declare only `"capabilities": ["ongoing"]` until more operations are implemented.
 
 ### Operation arguments and results
 
