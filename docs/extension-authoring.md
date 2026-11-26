@@ -36,7 +36,7 @@ Minimal example:
   "version": "1.0.0",
   "api_version": 1,
   "content_types": ["anime"],
-  "capabilities": ["ongoing"],
+  "capabilities": ["search"],
   "entry": "index.js",
   "allowed_origins": ["https://example.com"]
 }
@@ -71,16 +71,16 @@ An origin must contain only the scheme, host, and optional port, for example `ht
 
 The entry point exports a default object containing the functions declared in the manifest.
 
-A minimal JavaScript example implementing only `ongoing`:
+A minimal JavaScript example implementing only `search`:
 
 ```js
-const BASE_URL = "https://example.com";
-const http = new Http(BASE_URL);
+const http = new Http("https://example.com");
 
 export default {
-  async ongoing({ page }) {
-    const path = page <= 1 ? "/ongoing/" : `/ongoing/page/${page}/`;
-    const response = await http.get(path);
+  async search({ query, page }) {
+    const response = await http.get("/search/", {
+      query: { q: query, page },
+    });
 
     if (!response.ok) {
       throw new Error(`HTTP ${response.statusCode}`);
@@ -101,7 +101,7 @@ export default {
 };
 ```
 
-The example is a skeleton, not a working scraper. Replace the selectors, URL paths, and return values with the target site's actual structure. Its manifest should declare only `"capabilities": ["ongoing"]` until more operations are implemented.
+The example is a skeleton, not a working scraper. Replace the selectors, URL paths, and return values with the target site's actual structure. Its manifest should declare only `"capabilities": ["search"]` until more operations are implemented.
 
 ### Operation arguments and results
 
@@ -165,29 +165,14 @@ This is a lightweight HTML parser, not a browser DOM. Use only the selector synt
 
 ## 6. JavaScript and TypeScript
 
-Both source languages are supported.
+Both source languages are supported. Pick the matching starter directory:
 
-- JavaScript: use `index.js` as the manifest entry and place the source at that path.
-- TypeScript: keep `"entry": "index.js"` in the manifest and provide `index.ts` in place of `index.js`.
-- The builder prefers the matching `.ts` source when both files exist.
-- esbuild bundles local imports and emits ESM JavaScript for the QuickJS runtime.
+- JavaScript: copy `templates/js/` into `extensions/<id>/`; it contains `index.js` and `manifest.json`.
+- TypeScript: copy `templates/ts/` into `extensions/<id>/`; it contains `index.ts` and `manifest.json`.
 
-For TypeScript, import the declarations through the configured aliases, for example:
+For both languages, keep `"entry": "index.js"` in the manifest. The builder looks for `index.ts` first and uses it when present; otherwise it uses `index.js`. esbuild bundles local imports and emits ESM JavaScript for the QuickJS runtime.
 
-```ts
-import type { Extension } from "@extension";
-
-const extension: Extension = {
-  async ongoing({ page }) {
-    // Implement the provider.
-    return { items: [], has_next: false };
-  },
-};
-
-export default extension;
-```
-
-Run `npm run typecheck` while developing. The declarations in `types/` must track the Rust Core contract; if they disagree, the runtime implementation takes precedence.
+The TypeScript starter imports declarations through the configured aliases. Run `npm run typecheck` while developing. The declarations in `types/` must track the Rust Core contract; if they disagree, the runtime implementation takes precedence.
 
 ## 7. Build and validate
 
@@ -197,19 +182,19 @@ Install dependencies once:
 npm ci
 ```
 
-Validate all discovered extensions without writing package files:
+Validate providers and both starter templates without writing package files:
 
 ```sh
 npm run check
 ```
 
-Build all extensions:
+Build all providers under `extensions/`:
 
 ```sh
 npm run build
 ```
 
-Build one extension or request minification:
+Build one provider or request minification:
 
 ```sh
 node index.js extensions/example
