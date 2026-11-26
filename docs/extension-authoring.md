@@ -11,7 +11,7 @@ An extension is a provider that fetches and parses content from a website.
 3. The builder places that file beside `manifest.json` and creates a ZIP archive.
 4. Rust Core validates the package and runs the bundled JavaScript in an isolated QuickJS runtime.
 
-The runtime does not execute TypeScript and does not provide a browser environment. Do not rely on Node.js APIs, browser DOM APIs, `fetch`, or browser globals unless the host explicitly provides them.
+The runtime does not execute TypeScript and does not provide a browser environment. Do not rely on Node.js APIs, browser DOM APIs, `fetch`, or browser globals unless the host explicitly provides them. The repository's QuickJS compatibility checker enforces these restrictions during `npm run check`.
 
 ## 2. Package layout
 
@@ -174,7 +174,21 @@ For both languages, keep `"entry": "index.js"` in the manifest. The builder look
 
 The TypeScript starter imports declarations through the configured aliases. Run `npm run typecheck` while developing. The declarations in `types/` must track the Rust Core contract; if they disagree, the runtime implementation takes precedence.
 
-## 7. Build and validate
+## 7. QuickJS compatibility rules
+
+The compatibility checker runs as part of `npm run check`. It parses JavaScript and TypeScript source before bundling and rejects common APIs that are not provided by the extension runtime.
+
+- Use only relative imports for local source modules. They are bundled into the final entry script.
+- Do not import packages from npm or Node.js built-in modules.
+- Do not use Node.js globals such as `process`, `Buffer`, `require`, or CommonJS `module`.
+- Do not use browser globals such as `window`, browser `document`, `fetch`, `localStorage`, or DOM constructors.
+- Do not use dynamic `import()`; extension source is bundled as one static ESM entry.
+- Import KyouNime declarations using type-only imports, for example `import type { Extension } from "@extension"`. The aliases `@api`, `@extension`, and `@kyounime` exist for authoring-time types only and are not runtime modules.
+- Do not add `node_modules/` or runtime npm dependencies inside an extension directory.
+
+The checker is intentionally conservative. It is a compatibility guardrail, not a complete model of QuickJS and not a security sandbox. Passing it does not prove that every ECMAScript feature or host API call works in the app; test the built extension in the actual KyouNime runtime as well.
+
+## 8. Build and validate
 
 Install dependencies once:
 
@@ -205,7 +219,7 @@ Build output is written to `dist/`, which is ignored by Git.
 
 The builder checks the manifest, bundles the source, and enforces package size and entry-count limits used by Rust Core. Successful packaging is not proof that the provider works against a live website or that every host operation behaves as expected.
 
-## 8. Practical recommendations
+## 9. Practical recommendations
 
 - Keep each provider independent and use a descriptive, stable `id`.
 - Prefer small helper functions for repeated parsing and URL handling.
