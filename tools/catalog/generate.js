@@ -65,7 +65,8 @@ function discoverExtensions() {
       const manifest = readJson(manifestFile);
       const metadata = readJson(metadataFile);
       assert(manifest.id === entry.name, `${entry.name}: directory name must match manifest.id`);
-      assert(Object.keys(metadata).every((key) => ["description", "icon", "homepage", "maintainers"].includes(key)),\n        `${entry.name}: metadata.json contains an unsupported field`);
+      assert(Object.keys(metadata).every((key) => ["description", "icon", "homepage", "maintainers"].includes(key)),
+        `${entry.name}: metadata.json contains an unsupported field`);
       assert(typeof metadata.description === "string" && metadata.description.trim().length > 0 && metadata.description.length <= 300,
         `${entry.name}: metadata.description must contain 1-300 characters`);
       validateWebUrl(metadata.icon ?? null, `${entry.name}: metadata.icon`);
@@ -144,7 +145,8 @@ function main() {
       })
   };
 
-  const output = JSON.stringify(catalog, null, 2) + "\n";
+  const output = JSON.stringify(catalog, null, 2) + "
+";
   if (checkOnly) {
     assert(fs.existsSync(OUTPUT_FILE), "catalog/catalog.json is missing; run npm run catalog:generate");
     assert(fs.readFileSync(OUTPUT_FILE, "utf8") === output,
