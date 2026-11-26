@@ -1,0 +1,105 @@
+# Extension Catalog
+
+This document describes the catalog format and the repository data used to generate it. It is separate from the extension runtime manifest and does not change the package format.
+
+## Files
+
+- `extensions/<id>/manifest.json`: runtime contract and provider identity.
+- `extensions/<id>/metadata.json`: presentation metadata for the catalog.
+- `catalog/releases.json`: immutable snapshots for versions that have actually been published.
+- `catalog/catalog.json`: generated catalog consumed by KyouNime.
+- `catalog/*.schema.json`: JSON Schema definitions for these public data formats.
+
+## Presentation metadata
+
+Every provider directory must contain a `metadata.json` file:
+
+```json
+{
+  "description": "Anime streaming provider for Otakudesu.",
+  "icon": null,
+  "homepage": "https://otakudesu.blog",
+  "maintainers": ["arsa0x"]
+}
+```
+
+- `description` is required and limited to 300 characters.
+- `icon` is an optional HTTPS URL or null.
+- `homepage` is an optional HTTPS URL or null.
+- `maintainers` is an optional array of display names or GitHub handles.
+
+Only presentation fields belong here. Do not repeat the manifest ID, version, API version, content types, or capabilities.
+
+## Published release snapshots
+
+The current manifest can describe an unreleased development version. It must not cause the online catalog to advertise a package that does not exist yet.
+
+For that reason, `catalog/releases.json` records the manifest values and checksum captured by the release process after a package has been built and published:
+
+```json
+{
+  "schema_version": 1,
+  "releases": [
+    {
+      "id": "otakudesu",
+      "name": "Otakudesu",
+      "version": "1.0.0",
+      "api_version": 1,
+      "content_types": ["anime"],
+      "capabilities": ["ongoing", "search", "details", "media"],
+      "sha256": "64-lowercase-hexadecimal-characters"
+    }
+  ]
+}
+```
+
+The checksum above is illustrative, not a real release checksum. Release records are append-only: do not edit an existing version's snapshot or checksum after publication. A future release workflow will add a new record after its GitHub Release asset has been successfully uploaded.
+
+## Generated catalog
+
+The generator selects the highest stable SemVer release for each extension. The package URL is deterministic:
+
+`https://github.com/arsa0x/kyounime_extensions/releases/download/<id>-v<version>/<id>-<version>.zip`
+
+The catalog entry combines the published manifest snapshot, current presentation metadata, and the exact ZIP checksum:
+
+```json
+{
+  "schema_version": 1,
+  "extensions": [
+    {
+      "id": "otakudesu",
+      "name": "Otakudesu",
+      "version": "1.0.0",
+      "description": "Anime streaming provider for Otakudesu.",
+      "api_version": 1,
+      "content_types": ["anime"],
+      "capabilities": ["ongoing", "search", "details", "media"],
+      "icon": null,
+      "homepage": "https://otakudesu.blog",
+      "maintainers": ["arsa0x"],
+      "package": {
+        "url": "https://github.com/arsa0x/kyounime_extensions/releases/download/otakudesu-v1.0.0/otakudesu-1.0.0.zip",
+        "sha256": "64-lowercase-hexadecimal-characters"
+      }
+    }
+  ]
+}
+```
+
+The catalog is intentionally empty until at least one extension has a published release record. Source code present in the repository is not automatically considered installable from the online catalog.
+
+## Commands
+
+```sh
+# Regenerate catalog/catalog.json from releases.json and extension metadata.
+npm run catalog:generate
+
+# Fail if catalog/catalog.json is missing or stale.
+npm run catalog:check
+
+# Run catalog consistency checks with all other repository checks.
+npm run check
+```
+
+The generator requires no additional npm dependency. The committed catalog is deterministic, so CI can detect stale generated output by comparing exact file contents.
