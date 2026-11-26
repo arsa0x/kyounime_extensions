@@ -126,7 +126,7 @@ function decodeBase64(input) {
   }
 }
 
-/** @returns {import("./types/kyounime").ContentSummary} */
+/** @returns {import("@kyounime").ContentSummary} */
 function parseSummary(/** @type {Element} */ el) {
   const url = el.selectFirst(".thumb a")?.attr("href") ?? "";
 
@@ -143,7 +143,7 @@ async function listing(path, page) {
   const response = await get(page <= 1 ? path : `${path}page/${page}/`);
   const doc = new Document(response.text);
 
-  /** @type {import("./types/kyounime").ContentSummary[]} */
+  /** @type {import("@kyounime").ContentSummary[]} */
   const items = doc
     .select(".rapi .venz ul li .detpost")
     .map(parseSummary)
@@ -159,7 +159,7 @@ async function listing(path, page) {
 // Capabilities
 // ---------------------------------------------------------------------------
 
-export default /** @type {import("./types/extension").Extension} */ ({
+export default /** @type {import("@extension").Extension} */ ({
   ongoing({ page }) {
     return listing("/ongoing-anime/", page);
   },
@@ -169,7 +169,7 @@ export default /** @type {import("./types/extension").Extension} */ ({
     const response = await get("/", { s: query, post_type: "anime" });
     const doc = new Document(response.text);
 
-    /** @type {import("./types/kyounime").ContentSummary[]} */
+    /** @type {import("@kyounime").ContentSummary[]} */
     const items = [];
 
     for (const el of doc.select("ul.chivsrc li")) {
@@ -202,27 +202,11 @@ export default /** @type {import("./types/extension").Extension} */ ({
       .map((a) => a.normalizedText)
       .filter((text) => text !== "");
 
-    return {
-      id,
-      title: field(root, "Judul") || id,
-      cover: root.selectFirst("img")?.attr("src"),
-      description: paragraphs.length ? paragraphs.join("\n\n") : undefined,
-      status: field(root, "Status") || undefined,
-      genres,
-      url: `${BASE_URL}/anime/${id}/`,
-    };
-  },
-
-  async episodes({ id }) {
-    const response = await get(`/anime/${id}/`);
-    const root = new Document(response.text).selectFirst(".venser");
-    if (!root) throw new Error("anime detail not found (layout changed?)");
-
     // The first .episodelist is a "recommended" strip; the full list is the second.
     const lists = root.select(".episodelist");
     const list = lists.length > 1 ? lists[1] : undefined;
 
-    /** @type {import("./types/kyounime").Episode[]} */
+    /** @type {import("@kyounime").Episode[]} */
     const episodes = [];
 
     for (const li of list?.select("ul li") ?? []) {
@@ -241,8 +225,17 @@ export default /** @type {import("./types/extension").Extension} */ ({
       });
     }
 
-    // The site lists newest first; return oldest first.
-    return episodes.reverse();
+    return {
+      id,
+      title: field(root, "Judul") || id,
+      cover: root.selectFirst("img")?.attr("src"),
+      description: paragraphs.length ? paragraphs.join("\n\n") : undefined,
+      status: field(root, "Status") || undefined,
+      genres,
+      url: `${BASE_URL}/anime/${id}/`,
+      // The site lists newest first; return oldest first.
+      episodes: episodes.reverse(),
+    };
   },
 
   async media({ episode_id }) {
@@ -286,7 +279,7 @@ export default /** @type {import("./types/extension").Extension} */ ({
     if (!nonce)
       throw new Error("the site did not return a nonce (ajax action changed?)");
 
-    /** @type {import("./types/kyounime").MediaSource[] | undefined[]} */
+    /** @type {import("@kyounime").MediaSource[] | undefined[]} */
     const resolved = new Array(mirrors.length).fill(undefined);
     /** @type {string[]} */
     const failures = [];
@@ -326,7 +319,7 @@ export default /** @type {import("./types/extension").Extension} */ ({
       ),
     );
 
-    const found = /** @type {import("./types/kyounime").MediaSource[]} */ (
+    const found = /** @type {import("@kyounime").MediaSource[]} */ (
       resolved.filter((source) => source !== undefined)
     );
 
