@@ -26,7 +26,7 @@ function assert(condition, message) {
 
 function validSemver(value) {
   return typeof value === "string" &&
-    /^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$/.test(value);
+    /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(value);
 }
 
 function compareVersions(a, b) {
