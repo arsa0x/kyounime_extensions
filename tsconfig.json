@@ -1,23 +1,17 @@
 {
   "compilerOptions": {
-    "module": "es2020",
-    "target": "es2020",
+    "target": "ES2020",
     "lib": ["ES2020"],
-    "moduleResolution": "bundler",
     "types": [],
-    "sourceMap": true,
-    "declaration": true,
-    "declarationMap": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "strict": true,
-    "jsx": "react-jsx",
-    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false,
     "isolatedModules": true,
-    "noUncheckedSideEffectImports": true,
-    "moduleDetection": "force",
-    "skipLibCheck": true,
+    "skipLibCheck": true
   },
-  "include": ["types/*"],
-  "exclude": ["node_modules", "dist"],
+  "include": ["types/*", "extensions/**/*"],
+  "exclude": ["node_modules", "dist"]
 }
