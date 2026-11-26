@@ -7,8 +7,9 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "node index.js",
-    "check": "node index.js --check"
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && node index.js",
+    "check": "npm run typecheck && node index.js --check"
   },
   "type": "module",
   "devDependencies": {
