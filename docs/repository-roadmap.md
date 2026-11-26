@@ -29,40 +29,13 @@ The repository currently:
 - [x] Generate `catalog/catalog.json` from release snapshots and presentation metadata.
 - [x] Validate generated catalog output as part of `npm run check`.
 
-A catalog entry contains:
-
-| Field | Source |
-| --- | --- |
-| `id`, `name`, `version` | Release snapshot captured from the validated manifest. |
-| `api_version`, `content_types`, `capabilities` | Release snapshot captured from the validated manifest. |
-| `description`, `icon`, `homepage`, `maintainers` | Extension `metadata.json`. |
-| `package.url` | Deterministic GitHub Release asset URL. |
-| `package.sha256` | SHA-256 recorded after the ZIP is built and published. |
-
-The current source manifest is not necessarily the latest published version: developers may already be preparing a newer, unreleased version. Therefore, `catalog/releases.json` stores a small immutable snapshot of the manifest fields and checksum for each published version. The catalog generator selects the highest stable SemVer version for each extension. Presentation metadata remains editable independently.
-
-Only stable `MAJOR.MINOR.PATCH` versions are currently included in the catalog contract. Prerelease support can be added later if the app needs it.
-
-Generate or verify the catalog:
-
-```sh
-npm run catalog:generate
-npm run catalog:check
-```
-
-A new extension must include `metadata.json` before it can be included in a release catalog.
-
 ### 3. Catalog generation and releases
 
-After the metadata contract is agreed:
-
-- generate a machine-readable catalog from validated manifests and presentation metadata;
-- package each provider as a versioned artifact;
-- publish immutable artifacts and their SHA-256 checksums;
-- publish the catalog only after all referenced artifacts exist;
-- validate that every catalog entry matches its manifest and artifact.
-
-A GitHub Release or another HTTPS static hosting location can serve as the initial distribution source. The catalog format should remain independent of the hosting provider.
+- [x] Build extension packages individually from a matching version tag.
+- [x] Publish immutable ZIP assets and SHA-256 checksums as GitHub Releases.
+- [x] Append published manifest snapshots only after release assets exist.
+- [x] Regenerate and validate the catalog automatically after publishing.
+- [x] Serialize release workflows to prevent concurrent catalog updates.
 
 ### 4. KyouNime catalog integration
 
