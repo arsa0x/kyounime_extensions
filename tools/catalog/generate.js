@@ -65,7 +65,8 @@ function discoverExtensions() {
       const manifest = readJson(manifestFile);
       const metadata = readJson(metadataFile);
       assert(manifest.id === entry.name, `${entry.name}: directory name must match manifest.id`);
-      assert(Object.keys(metadata).every((key) => ["description", "icon", "homepage", "maintainers"].includes(key)),\n        `${entry.name}: metadata.json contains an unsupported field`);\n      assert(typeof metadata.description === "string" && metadata.description.trim().length > 0 && metadata.description.length <= 300,
+      assert(Object.keys(metadata).every((key) => ["description", "icon", "homepage", "maintainers"].includes(key)),\n        `${entry.name}: metadata.json contains an unsupported field`);
+      assert(typeof metadata.description === "string" && metadata.description.trim().length > 0 && metadata.description.length <= 300,
         `${entry.name}: metadata.description must contain 1-300 characters`);
       validateWebUrl(metadata.icon ?? null, `${entry.name}: metadata.icon`);
       validateWebUrl(metadata.homepage ?? null, `${entry.name}: metadata.homepage`);
