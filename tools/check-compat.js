@@ -361,15 +361,21 @@ function analyzeSourceFile(sourceFile, root, checker, projectSourceFiles, diagno
         checkModuleSpecifier(moduleName, argument, sourceFile, root, diagnostics, true, options);
       }
     } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-      const argument = node.arguments[0];
-      const moduleName = getLiteralText(argument);
-      if (moduleName === null) {
-        report(node, "dynamic import() must use a literal relative path; package and computed imports are unsupported.");
-      } else {
-        checkModuleSpecifier(moduleName, argument, sourceFile, root, diagnostics, false, options);
-      }
+      report(node, "dynamic import() is unsupported; extension modules are bundled into one static ESM entry.");
     } else if (ts.isImportEqualsDeclaration(node)) {
       report(node, "TypeScript import-equals / CommonJS imports are unsupported; use ESM imports.");
+    }
+
+    if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "globalThis") {
+      const property = node.name.text;
+      if (FORBIDDEN_GLOBALS.has(property) || TYPE_ONLY_HOST_GLOBALS.has(property)) {
+        report(node, `accessing globalThis.${property} is not allowed; use only the documented extension host API.`);
+      }
+    } else if (ts.isElementAccessExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "globalThis") {
+      const property = getLiteralText(node.argumentExpression);
+      if (property && (FORBIDDEN_GLOBALS.has(property) || TYPE_ONLY_HOST_GLOBALS.has(property))) {
+        report(node, `accessing globalThis["${property}"] is not allowed; use only the documented extension host API.`);
+      }
     }
 
     if (ts.isIdentifier(node) && !isDeclarationOrPropertyName(node)) {
