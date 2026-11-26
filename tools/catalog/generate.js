@@ -145,8 +145,7 @@ function main() {
       })
   };
 
-  const output = JSON.stringify(catalog, null, 2) + "
-";
+  const output = JSON.stringify(catalog, null, 2) + "\n";
   if (checkOnly) {
     assert(fs.existsSync(OUTPUT_FILE), "catalog/catalog.json is missing; run npm run catalog:generate");
     assert(fs.readFileSync(OUTPUT_FILE, "utf8") === output,
