@@ -36,7 +36,7 @@ Do not put unfinished examples or templates under `extensions/`; the builder tre
 - Keep `api_version` aligned with the supported host API.
 - Declare the correct `content_types`.
 - Declare exactly the capabilities exported by the extension.
-- Keep `allowed_origins` as narrow as possible.
+- Keep `allowed_origins` as narrow as possible.\n- Provide `metadata.json` with a short catalog description; optional icon and homepage URLs must use HTTPS.
 
 The Rust Core contract is authoritative. A declaration in TypeScript does not add runtime support for an operation.
 
@@ -66,7 +66,7 @@ Install dependencies:
 npm ci
 ```
 
-Run all repository checks, including TypeScript type-checking and bundling of both starter templates:
+Run all repository checks, including TypeScript type-checking, compatibility checks, bundling of both starter templates, and catalog consistency:
 
 ```sh
 npm run check

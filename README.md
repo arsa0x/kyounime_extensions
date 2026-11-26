@@ -72,3 +72,10 @@ The [Repository Roadmap](docs/repository-roadmap.md) describes the planned catal
 - The runtime executes the bundled JavaScript, not TypeScript.
 - The Rust Core is authoritative for installation, capability validation, network access, and runtime behavior. Passing the repository's checks does not replace testing an extension in KyouNime.
 - Keep the declarations in `types/` synchronized with the Rust Core contract. Do not assume a type declaration alone adds a runtime capability.
+
+
+## Extension catalog
+
+The catalog contract and publishing inputs are documented in [docs/catalog.md](docs/catalog.md). Extension presentation metadata lives in `extensions/<id>/metadata.json`; published release snapshots live in `catalog/releases.json`. The generated `catalog/catalog.json` contains only published extensions.
+
+Run `npm run catalog:generate` to regenerate the catalog, or `npm run catalog:check` to verify that the committed catalog is up to date.

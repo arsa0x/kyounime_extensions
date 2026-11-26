@@ -23,24 +23,34 @@ The repository currently:
 
 ### 2. Catalog metadata contract
 
-Before implementing an online catalog, agree on the metadata users need to see when browsing providers. At minimum, a catalog entry should identify a provider and point to an immutable package artifact.
+- [x] Define the versioned catalog JSON contract in `catalog/catalog.schema.json`.
+- [x] Keep presentation metadata in `extensions/<id>/metadata.json`.
+- [x] Keep immutable published-release snapshots in `catalog/releases.json`.
+- [x] Generate `catalog/catalog.json` from release snapshots and presentation metadata.
+- [x] Validate generated catalog output as part of `npm run check`.
 
-Proposed fields:
+A catalog entry contains:
 
-| Field | Purpose |
+| Field | Source |
 | --- | --- |
-| `id` | Stable provider ID; must match `manifest.id`. |
-| `name` | Display name. |
-| `version` | Published provider version. |
-| `description` | Short explanation of the source and supported content. |
-| `content_types` | Anime and/or manga. |
-| `capabilities` | Operations supported by the provider. |
-| `icon` | Optional HTTPS image URL for catalog presentation. |
-| `homepage` | Optional HTTPS URL for the source website or project page. |
-| `package_url` | HTTPS URL to the versioned ZIP package. |
-| `sha256` | SHA-256 digest of the exact ZIP bytes. |
+| `id`, `name`, `version` | Release snapshot captured from the validated manifest. |
+| `api_version`, `content_types`, `capabilities` | Release snapshot captured from the validated manifest. |
+| `description`, `icon`, `homepage`, `maintainers` | Extension `metadata.json`. |
+| `package.url` | Deterministic GitHub Release asset URL. |
+| `package.sha256` | SHA-256 recorded after the ZIP is built and published. |
 
-The catalog should not duplicate the manifest as a second source of truth. Fields such as `id`, `name`, `version`, `content_types`, and `capabilities` should be derived from the validated manifest when the catalog is generated. Presentation-only metadata can live in a separate repository-owned metadata file.
+The current source manifest is not necessarily the latest published version: developers may already be preparing a newer, unreleased version. Therefore, `catalog/releases.json` stores a small immutable snapshot of the manifest fields and checksum for each published version. The catalog generator selects the highest stable SemVer version for each extension. Presentation metadata remains editable independently.
+
+Only stable `MAJOR.MINOR.PATCH` versions are currently included in the catalog contract. Prerelease support can be added later if the app needs it.
+
+Generate or verify the catalog:
+
+```sh
+npm run catalog:generate
+npm run catalog:check
+```
+
+A new extension must include `metadata.json` before it can be included in a release catalog.
 
 ### 3. Catalog generation and releases
 
