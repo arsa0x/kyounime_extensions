@@ -3,11 +3,14 @@
   "private": true,
   "description": "Extensions (plugins) for KyouNime, written in TypeScript or JavaScript",
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "node index.js",
     "check": "node index.js --check"
   },
+  "type": "module",
   "devDependencies": {
     "esbuild": "^0.28.2",
     "typescript": "^6.0.3"
