@@ -61,8 +61,9 @@ jobs:
             exit 1
           fi
 
+          SHA256="$(sha256sum "$ZIP" | cut -d ' ' -f 1)"
           sha256sum "$ZIP" > dist/SHA256SUMS
-          node tools/release/record.js create "$EXTENSION_DIR" "$(< <(sha256sum "$ZIP" | cut -d ' ' -f 1))" dist/release-record.json
+          node tools/release/record.js create "$EXTENSION_DIR" "$SHA256" dist/release-record.json
 
           echo "extension_id=$EXTENSION_ID" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
