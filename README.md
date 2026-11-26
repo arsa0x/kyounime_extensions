@@ -10,8 +10,9 @@ Extensions are written in JavaScript or TypeScript and packaged as ZIP archives.
 .
 ├── extensions/          # Published extension sources
 │   └── otakudesu/
-├── templates/           # Starter templates; not included in normal builds
-│   └── extension/
+├── templates            # Starter templates
+│   ├── js
+│   └── ts
 ├── types/               # TypeScript declarations for the host API
 ├── docs/
 │   └── extension-authoring.md
