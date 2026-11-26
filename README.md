@@ -15,7 +15,8 @@ Extensions are written in JavaScript or TypeScript and packaged as ZIP archives.
 │   └── ts/              # TypeScript starter
 ├── types/               # TypeScript declarations for the host API
 ├── docs/
-│   └── extension-authoring.md
+│   ├── extension-authoring.md
+│   └── repository-roadmap.md
 ├── index.js             # Extension package builder
 └── package.json
 ```
@@ -61,6 +62,8 @@ Choose one starter:
 Then update the manifest ID, name, version, content types, capabilities, and allowed origins. Replace the sample implementation with the provider's actual requests and parsers.
 
 Read the [Extension Authoring Guide](docs/extension-authoring.md) before publishing a provider. See [Contributing](CONTRIBUTING.md) for repository conventions and the pull request checklist.
+
+The [Repository Roadmap](docs/repository-roadmap.md) describes the planned catalog metadata and release workflow.
 
 ## Important
 
