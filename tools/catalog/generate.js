@@ -26,7 +26,7 @@ function assert(condition, message) {
 
 function validSemver(value) {
   return typeof value === "string" &&
-    /^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$/.test(value);
+    /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$/.test(value);
 }
 
 function compareVersions(a, b) {
@@ -79,6 +79,7 @@ function discoverExtensions() {
 function validateRelease(release, knownIds) {
   assert(release && typeof release === "object" && !Array.isArray(release), "each release must be an object");
   assert(typeof release.id === "string" && knownIds.has(release.id), `release references unknown extension "${release.id}"`);
+  assert(typeof release.name === "string" && release.name.trim().length > 0 && release.name.length <= 100, `${release.id}: release name must contain 1-100 characters`);
   assert(validSemver(release.version), `${release.id}: invalid release version "${release.version}"`);
   assert(Number.isInteger(release.api_version) && release.api_version >= 0, `${release.id}@${release.version}: invalid api_version`);
   assert(Array.isArray(release.content_types) && release.content_types.length > 0 &&
@@ -142,7 +143,7 @@ function main() {
       })
   };
 
-  const output = JSON.stringify(catalog, null, 2) + "\\n";
+  const output = JSON.stringify(catalog, null, 2) + "\n";
   if (checkOnly) {
     assert(fs.existsSync(OUTPUT_FILE), "catalog/catalog.json is missing; run npm run catalog:generate");
     assert(fs.readFileSync(OUTPUT_FILE, "utf8") === output,
