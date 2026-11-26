@@ -9,7 +9,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && node index.js",
-    "check": "npm run typecheck && node index.js --check && node index.js templates/js --check && node index.js templates/ts --check"
+    "check": "npm run typecheck && node tools/check-compat.js && node index.js --check && node index.js templates/js --check && node index.js templates/ts --check"
   },
   "type": "module",
   "devDependencies": {
