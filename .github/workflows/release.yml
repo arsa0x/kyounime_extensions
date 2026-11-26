@@ -1,0 +1,102 @@
+name: Publish extension release
+
+on:
+  push:
+    tags:
+      - "*-v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extension-release-catalog
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate repository
+        run: npm run check
+
+      - name: Build and prepare release metadata
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" =~ ^([a-z0-9][a-z0-9._-]*)-v((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))$ ]]; then
+            EXTENSION_ID="${BASH_REMATCH[1]}"
+            VERSION="${BASH_REMATCH[2]}"
+          else
+            echo "::error::Invalid release tag: $TAG (expected <extension-id>-v<major>.<minor>.<patch>)"
+            exit 1
+          fi
+
+          EXTENSION_DIR="extensions/$EXTENSION_ID"
+          if [[ ! -d "$EXTENSION_DIR" ]]; then
+            echo "::error::Unknown extension: $EXTENSION_ID"
+            exit 1
+          fi
+
+          node index.js "$EXTENSION_DIR" --out dist
+          ZIP="dist/$EXTENSION_ID-$VERSION.zip"
+          if [[ ! -f "$ZIP" ]]; then
+            echo "::error::Builder did not produce expected package: $ZIP"
+            exit 1
+          fi
+
+          sha256sum "$ZIP" > dist/SHA256SUMS
+          node tools/release/record.js create "$EXTENSION_DIR" "$(< <(sha256sum "$ZIP" | cut -d ' ' -f 1))" dist/release-record.json
+
+          echo "extension_id=$EXTENSION_ID" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
+
+      - name: Publish immutable GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            "${{ steps.package.outputs.zip }}" \
+            dist/SHA256SUMS \
+            --title "${{ steps.package.outputs.extension_id }} v${{ steps.package.outputs.version }}" \
+            --generate-notes
+
+      - name: Update catalog on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          git fetch origin main
+          git checkout -B main origin/main
+          node tools/release/record.js append dist/release-record.json
+          npm run catalog:generate
+          npm run catalog:check
+
+          if git diff --quiet -- catalog/releases.json catalog/catalog.json; then
+            echo "Catalog already contains this release."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog/releases.json catalog/catalog.json
+          git commit -m "chore(catalog): publish ${{ steps.package.outputs.extension_id }} v${{ steps.package.outputs.version }}"
+          git push origin main
