@@ -6,7 +6,7 @@ Extensions are written in JavaScript or TypeScript and packaged as ZIP archives.
 
 ## Repository layout
 
-```text
+```sh
 .
 ├── extensions/          # Published extension sources
 │   └── otakudesu/
