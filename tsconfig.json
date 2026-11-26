@@ -1,5 +1,10 @@
 {
   "compilerOptions": {
+    "paths": {
+      "@api": ["./types/api.d.ts"],
+      "@extension": ["./types/extension.d.ts"],
+      "@kyounime": ["./types/kyounime.d.ts"],
+    },
     "target": "ES2020",
     "lib": ["ES2020"],
     "types": [],
@@ -10,8 +15,8 @@
     "allowJs": true,
     "checkJs": false,
     "isolatedModules": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
   },
   "include": ["types/*", "extensions/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "exclude": ["node_modules", "dist"],
 }
