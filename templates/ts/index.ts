@@ -1,27 +1,18 @@
-// A kyounime extension: an ES module whose default export implements the
+// A KyouNime extension: an ES module whose default export implements the
 // capabilities listed in manifest.json.
 //
 // Globals provided by the app: `Http` (network, limited to `allowed_origins`
 // in manifest.json) and `Document` (HTML parsing with CSS selectors).
-// Their types are in types/ (your editor picks them up through jsconfig.json).
+// Their types are in types/.
 //
-// This template returns sample data so `kyounime run .` works right away.
-// Replace the bodies with real scraping, for example:
-//
-//   const http = new Http("https://example.com");   // add the origin to the manifest
-//   const response = await http.get("/ongoing", { query: { page } });
-//
-//   const doc = new Document(response.text);
-//
-//   const items = doc.select("article.item").map((el) => ({
-//     id: el.selectFirst("a")?.attr("href") ?? "",
-//     title: el.selectFirst("h2")?.normalizedText ?? "",
-//     cover: el.selectFirst("img")?.attr("src"),
-//   }));
+// This template returns sample data so it can be checked and run immediately.
+// Replace the sample data and implementation with requests and parsing for
+// the target website. Add every contacted origin to manifest.json.
 
-import type { Extension, ExtensionContentSummary } from "@extension";
+import type { Extension } from "@extension";
+import type { ContentSummary } from "@kyounime";
 
-const SAMPLE: ExtensionContentSummary[] = [
+const SAMPLE: ContentSummary[] = [
   {
     id: "sample-1",
     title: "Sample title one",
@@ -34,7 +25,7 @@ const SAMPLE: ExtensionContentSummary[] = [
   },
 ];
 
-export default {
+const extension = {
   search({ page, query }) {
     return {
       items: SAMPLE,
@@ -42,3 +33,5 @@ export default {
     };
   },
 } satisfies Extension;
+
+export default extension;
