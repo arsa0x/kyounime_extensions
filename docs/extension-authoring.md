@@ -1,0 +1,243 @@
+# Extension Authoring Guide
+
+This guide describes the package format and host API available to KyouNime extensions.
+
+## 1. How extensions run
+
+An extension is a provider that fetches and parses content from a website.
+
+1. The extension author writes JavaScript (`.js` / `.mjs`) or TypeScript (`.ts`).
+2. The repository builder bundles the entry point and its local imports into one ESM JavaScript file.
+3. The builder places that file beside `manifest.json` and creates a ZIP archive.
+4. Rust Core validates the package and runs the bundled JavaScript in an isolated QuickJS runtime.
+
+The runtime does not execute TypeScript and does not provide a browser environment. Do not rely on Node.js APIs, browser DOM APIs, `fetch`, or browser globals unless the host explicitly provides them.
+
+## 2. Package layout
+
+A built package has this shape:
+
+```text
+provider.zip
+├── manifest.json
+└── index.js
+```
+
+The script filename is controlled by `manifest.entry`. The package contains the manifest and the bundled entry script; local modules imported by the source are included in that bundle.
+
+## 3. Manifest
+
+Example:
+
+```json
+{
+  "id": "example",
+  "name": "Example",
+  "version": "1.0.0",
+  "api_version": 1,
+  "content_types": ["anime"],
+  "capabilities": ["ongoing", "search", "details", "media"],
+  "entry": "index.js",
+  "allowed_origins": ["https://example.com"]
+}
+```
+
+Fields:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Stable package identifier. Use lowercase ASCII letters, digits, dots, underscores, or hyphens. |
+| `name` | Human-readable provider name. |
+| `version` | Provider version. |
+| `api_version` | Host API version targeted by the package. Currently supported by this builder: `1`. |
+| `content_types` | Non-empty list containing `anime` and/or `manga`. |
+| `capabilities` | Operations implemented by the provider. |
+| `entry` | Optional safe relative script path. Defaults to `index.js`. |
+| `allowed_origins` | Optional list of HTTP(S) origins the extension is allowed to contact. |
+
+Supported manifest capabilities:
+
+- `ongoing`
+- `trending`
+- `search`
+- `details`
+- `media`
+
+Only declare capabilities that the extension implements. The Rust Core remains authoritative and may reject packages that do not match its current contract.
+
+An origin must contain only the scheme, host, and optional port, for example `https://example.com`. Do not include a path, query, fragment, username, or password. Network requests are restricted by the host; declaring an origin does not bypass that policy.
+
+## 4. Entry point
+
+The entry point exports a default object containing the functions declared in the manifest.
+
+A minimal JavaScript example:
+
+```js
+const BASE_URL = "https://example.com";
+const http = new Http(BASE_URL);
+
+export default {
+  async ongoing({ page }) {
+    const response = await http.get("/ongoing/");
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.statusCode}`);
+    }
+
+    const document = new Document(response.text);
+    const items = document.select(".item").map((element) => ({
+      id: element.selectFirst("a")?.attr("href") ?? "",
+      title: element.selectFirst(".title")?.normalizedText ?? "",
+      cover: element.selectFirst("img")?.attr("src"),
+    }));
+
+    return {
+      items,
+      has_next: false,
+    };
+  },
+
+  async search({ query, page }) {
+    throw new Error("Search is not implemented yet");
+  },
+
+  async details({ id }) {
+    throw new Error("Details are not implemented yet");
+  },
+
+  async media({ content_id, episode_id }) {
+    throw new Error("Media is not implemented yet");
+  },
+};
+```
+
+The example is a skeleton, not a working scraper. Replace the selectors, URL paths, and return values with the target site's actual structure.
+
+### Operation arguments and results
+
+The host API declarations in `types/` describe the current authoring-time shapes. At a high level:
+
+| Operation | Arguments | Expected result |
+| --- | --- | --- |
+| `ongoing` | `{ page }` | A page of content summaries |
+| `trending` | `{ page }` | A page of content summaries |
+| `search` | `{ query, page }` | A page of content summaries |
+| `details` | `{ id }` | Content details |
+| `media` | `{ content_id, episode_id }` | A list of media sources |
+
+Page numbers start at 1. A content summary includes an `id` and `title`, and may include `cover` and `url`. A media source includes a `url` and may include a `label` and request `headers`.
+
+Check the declarations and the Rust Core implementation before relying on optional fields or behavior. A TypeScript declaration helps catch mistakes during development; it does not create or enable a host-side capability.
+
+## 5. Host-provided APIs
+
+Only the host-provided globals are available for network access and HTML parsing.
+
+### `Http`
+
+Create a client bound to an allowed origin:
+
+```js
+const http = new Http("https://example.com", {
+  headers: { "user-agent": "KyouNime Extension" },
+});
+
+const response = await http.get("/catalog/");
+if (!response.ok) {
+  throw new Error(`Request failed: HTTP ${response.statusCode}`);
+}
+```
+
+Available methods:
+
+- `get(path, options?)`
+- `post(path, jsonBody, options?)`
+- `postForm(path, options?)`
+
+The response exposes `statusCode`, `ok`, `text`, and lowercase `headers`. Redirects are not automatically followed; inspect 3xx responses and their `location` header if the provider needs redirect handling.
+
+The host enforces request timeouts, response-size limits, and origin restrictions. See `types/api.d.ts` for the detailed declaration and limits.
+
+### `Document` and `Element`
+
+Parse HTML with:
+
+```js
+const document = new Document(response.text);
+const title = document.selectFirst("h1")?.normalizedText ?? "";
+const links = document.select("a.entry").map((element) => ({
+  title: element.normalizedText,
+  href: element.attr("href"),
+}));
+```
+
+This is a lightweight HTML parser, not a browser DOM. Use only the selector syntax documented in `types/api.d.ts`; browser-only APIs and unsupported CSS selectors are not available.
+
+## 6. JavaScript and TypeScript
+
+Both source languages are supported.
+
+- JavaScript: use `index.js` as the manifest entry and place the source at that path.
+- TypeScript: keep `"entry": "index.js"` in the manifest and provide `index.ts` in place of `index.js`.
+- The builder prefers the matching `.ts` source when both files exist.
+- esbuild bundles local imports and emits ESM JavaScript for the QuickJS runtime.
+
+For TypeScript, import the declarations through the configured aliases, for example:
+
+```ts
+import type { Extension } from "@extension";
+
+const extension: Extension = {
+  async ongoing({ page }) {
+    // Implement the provider.
+    return { items: [], has_next: false };
+  },
+};
+
+export default extension;
+```
+
+Run `npm run typecheck` while developing. The declarations in `types/` must track the Rust Core contract; if they disagree, the runtime implementation takes precedence.
+
+## 7. Build and validate
+
+Install dependencies once:
+
+```sh
+npm ci
+```
+
+Validate all discovered extensions without writing package files:
+
+```sh
+npm run check
+```
+
+Build all extensions:
+
+```sh
+npm run build
+```
+
+Build one extension or request minification:
+
+```sh
+node index.js extensions/example
+node index.js --minify
+```
+
+Build output is written to `dist/`, which is ignored by Git.
+
+The builder checks the manifest, bundles the source, and enforces package size and entry-count limits used by Rust Core. Successful packaging is not proof that the provider works against a live website or that every host operation behaves as expected.
+
+## 8. Practical recommendations
+
+- Keep each provider independent and use a descriptive, stable `id`.
+- Prefer small helper functions for repeated parsing and URL handling.
+- Validate scraped fields before returning them to the host.
+- Treat website HTML and API responses as unstable external input.
+- Handle missing elements and changed layouts with useful errors.
+- Avoid unnecessary parallel requests; respect the source website.
+- Never embed credentials, private tokens, or user secrets in an extension.
+- Keep `allowed_origins` as narrow as possible.
+- Test the resulting package with the target website and the actual KyouNime runtime before considering it production-ready.
