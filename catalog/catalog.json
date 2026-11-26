@@ -1,4 +1,30 @@
 {
   "schema_version": 1,
-  "extensions": []
+  "extensions": [
+    {
+      "id": "otakudesu",
+      "name": "Otakudesu",
+      "version": "1.0.0",
+      "description": "Anime streaming provider for Otakudesu.",
+      "api_version": 1,
+      "content_types": [
+        "anime"
+      ],
+      "capabilities": [
+        "ongoing",
+        "search",
+        "details",
+        "media"
+      ],
+      "icon": null,
+      "homepage": "https://otakudesu.blog",
+      "maintainers": [
+        "arsa0x"
+      ],
+      "package": {
+        "url": "https://github.com/arsa0x/kyounime_extensions/releases/download/otakudesu-v1.0.0/otakudesu-1.0.0.zip",
+        "sha256": "df95ec808e327382e8ca5d29dfb0cd67448afbf2301f00ef179141c44a5ae3b0"
+      }
+    }
+  ]
 }
