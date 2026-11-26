@@ -6,13 +6,13 @@ Extensions are written in JavaScript or TypeScript and packaged as ZIP archives.
 
 ## Repository layout
 
-```sh
+```text
 .
-├── extensions/          # Published extension sources
+├── extensions/          # Provider sources that are included in builds
 │   └── otakudesu/
-├── templates            # Starter templates
-│   ├── js
-│   └── ts
+├── templates/
+│   ├── js/              # JavaScript starter
+│   └── ts/              # TypeScript starter
 ├── types/               # TypeScript declarations for the host API
 ├── docs/
 │   └── extension-authoring.md
@@ -53,7 +53,14 @@ npm run check
 
 ## Writing an extension
 
-Read the [Extension Authoring Guide](docs/extension-authoring.md) and copy `templates/extension/` as a starting point. The template is intentionally outside `extensions/`, so it is not discovered or packaged as a real provider by default.
+Choose one starter:
+
+- JavaScript: copy `templates/js/` into a new directory under `extensions/`.
+- TypeScript: copy `templates/ts/` into a new directory under `extensions/`.
+
+Then update the manifest ID, name, version, content types, capabilities, and allowed origins. Replace the sample implementation with the provider's actual requests and parsers.
+
+Read the [Extension Authoring Guide](docs/extension-authoring.md) before publishing a provider. See [Contributing](CONTRIBUTING.md) for repository conventions and the pull request checklist.
 
 ## Important
 
