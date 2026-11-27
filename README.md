@@ -70,7 +70,7 @@ The [Repository Roadmap](docs/repository-roadmap.md) describes the planned catal
 - The manifest entry must be a safe relative path ending in `.js` or `.mjs`.
 - The builder accepts a matching `.ts` source file for a `.js` manifest entry, then bundles it to JavaScript.
 - The runtime executes the bundled JavaScript, not TypeScript.
-- The Rust Core is authoritative for installation, capability validation, network access, and runtime behavior. Passing the repository's checks does not replace testing an extension in KyouNime.
+- The Rust Core is authoritative for installation, capability validation, network access, and runtime behavior. Passing the repository's checks does not replace runtime testing with the KYX CLI (see the [CLI reference](https://github.com/arsa0x/kyounime/blob/main/rust/docs/cli.md)) and testing an installed extension in KyouNime.
 - Keep the declarations in `types/` synchronized with the Rust Core contract. Do not assume a type declaration alone adds a runtime capability.
 
 
