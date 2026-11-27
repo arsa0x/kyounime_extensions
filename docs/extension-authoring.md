@@ -219,7 +219,45 @@ Build output is written to `dist/`, which is ignored by Git.
 
 The builder checks the manifest, bundles the source, and enforces package size and entry-count limits used by Rust Core. Successful packaging is not proof that the provider works against a live website or that every host operation behaves as expected.
 
-## 9. Practical recommendations
+## 9. Runtime testing with KYX
+
+Repository checks and package building do not execute an extension inside the app's JavaScript runtime. For development-time execution, use **KYX**, the KyouNime extension CLI from the [KyouNime repository](https://github.com/arsa0x/kyounime). KYX runs extensions through the same Rust/QuickJS engine used by the app.
+
+Build or install the CLI from a local KyouNime source checkout (Rust toolchain required):
+
+```sh
+cd kyounime/rust
+
+# Run directly from source; the repository defines this Cargo alias.
+cargo kyx --help
+cargo kyx run ../kyounime_extensions/extensions/otakudesu --capability ongoing --watch
+
+# Optional: install the kyx executable into Cargo's bin directory.
+cargo install --path . --features cli --bin kyx
+```
+
+After installation, run it from the extension repository:
+
+```sh
+kyx check extensions/otakudesu
+kyx run extensions/otakudesu --capability ongoing --watch
+```
+
+Use the tools for their intended roles:
+
+| Tool | Responsibility |
+| --- | --- |
+| npm run check | TypeScript checks, QuickJS compatibility checks, starter-template checks, and catalog consistency. |
+| npm run build / node index.js <extension-dir> | Bundle extension source into a ZIP package. |
+| kyx check <path> | Load and validate an extension with the actual Rust/QuickJS runtime, without calling its capabilities. |
+| kyx run <path> | Execute capabilities against the real source website and inspect validated results. |
+| kyx bundle <dir> | Create and verify an installable ZIP using the Rust runtime's package path. |
+
+kyx run makes real network requests. Use it for local development and manual runtime testing; do not add live-site runs to ordinary CI jobs unless checking website availability is intentional. For final verification, install the generated ZIP in the KyouNime app and test it there too.
+
+See the [KYX CLI reference](https://github.com/arsa0x/kyounime/blob/main/rust/docs/cli.md) for complete options and behavior.
+
+## 10. Practical recommendations
 
 - Keep each provider independent and use a descriptive, stable `id`.
 - Prefer small helper functions for repeated parsing and URL handling.
