@@ -16,17 +16,19 @@ import type { Page, ContentSummary, ContentDetails, Episode, MediaSource } from 
 /** IDs may be numeric in scraped JSON; the host normalizes them to strings. */
 type ExtensionId = string | number;
 type ExtensionContentSummary = Omit<ContentSummary, "id"> & { id: ExtensionId };
-type ExtensionContentDetails = Omit<ContentDetails, "id"> & { id: ExtensionId };
 type ExtensionEpisode = Omit<Episode, "id"> & { id: ExtensionId };
+type ExtensionContentDetails = Omit<ContentDetails, "id" | "episodes"> & {
+  id: ExtensionId;
+  episodes?: ExtensionEpisode[];
+};
 
 export interface Extension {
   /** Currently airing anime / recently updated manga. */
   ongoing?(args: PageArgs): Awaitable<Page<ExtensionContentSummary>>;
   trending?(args: PageArgs): Awaitable<Page<ExtensionContentSummary>>;
   search?(args: SearchArgs): Awaitable<Page<ExtensionContentSummary>>;
+  /** One title with its metadata and its episodes (anime) or chapters (manga). */
   details?(args: ContentArgs): Awaitable<ExtensionContentDetails>;
-  /** Episodes (anime) or chapters (manga) of one title. */
-  episodes?(args: ContentArgs): Awaitable<ExtensionEpisode[]>;
   /** Streams (anime) or page images (manga) of one episode or chapter. */
   media?(args: MediaArgs): Awaitable<MediaSource[]>;
 }
@@ -40,7 +42,7 @@ interface SearchArgs extends PageArgs {
   query: string;
 }
 
-/** For `details` and `episodes`: the `id` of a `ContentSummary`. */
+/** For `details`: the `id` of a `ContentSummary`. */
 interface ContentArgs {
   id: string;
 }
