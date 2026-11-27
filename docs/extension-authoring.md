@@ -230,7 +230,7 @@ cd kyounime/rust
 
 # Run directly from source; the repository defines this Cargo alias.
 cargo kyx --help
-cargo kyx run ../kyounime_extensions/extensions/otakudesu --capability ongoing --watch
+cargo kyx run /path/to/kyounime_extensions/extensions/otakudesu --capability ongoing --watch
 
 # Optional: install the kyx executable into Cargo's bin directory.
 cargo install --path . --features cli --bin kyx
@@ -248,10 +248,10 @@ Use the tools for their intended roles:
 | Tool | Responsibility |
 | --- | --- |
 | npm run check | TypeScript checks, QuickJS compatibility checks, starter-template checks, and catalog consistency. |
-| npm run build / node index.js <extension-dir> | Bundle extension source into a ZIP package. |
-| kyx check <path> | Load and validate an extension with the actual Rust/QuickJS runtime, without calling its capabilities. |
-| kyx run <path> | Execute capabilities against the real source website and inspect validated results. |
-| kyx bundle <dir> | Create and verify an installable ZIP using the Rust runtime's package path. |
+| npm run build / node index.js extensions/<id> | Bundle extension source into a ZIP package. |
+| kyx check `<path>` | Load and validate an extension with the actual Rust/QuickJS runtime, without calling its capabilities. |
+| kyx run `<path>` | Execute capabilities against the real source website and inspect validated results. |
+| kyx bundle `<dir>` | Create and verify an installable ZIP using the Rust runtime's package path. |
 
 kyx run makes real network requests. Use it for local development and manual runtime testing; do not add live-site runs to ordinary CI jobs unless checking website availability is intentional. For final verification, install the generated ZIP in the KyouNime app and test it there too.
 
