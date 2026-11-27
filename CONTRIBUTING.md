@@ -72,6 +72,15 @@ Run all repository checks, including TypeScript type-checking, compatibility che
 npm run check
 ```
 
+Then run the changed extension through the actual Rust/QuickJS runtime with KYX (see the [CLI reference](https://github.com/arsa0x/kyounime/blob/main/rust/docs/cli.md)):
+
+```sh
+kyx check extensions/<id>
+kyx run extensions/<id> --capability ongoing --watch
+```
+
+Use the capability and arguments relevant to your provider. kyx run accesses the live website, so this is a local/manual test rather than an ordinary CI check.
+
 Build all providers:
 
 ```sh
