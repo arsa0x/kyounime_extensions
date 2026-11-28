@@ -88,6 +88,7 @@ function parseSummary(item) {
     id,
     title,
     cover,
+    url: `${SITE_ORIGIN}/anime/${encodeURIComponent(id)}`,
   };
 }
 
