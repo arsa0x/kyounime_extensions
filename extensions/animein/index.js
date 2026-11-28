@@ -3,6 +3,7 @@
 // Animein uses a JSON API hosted separately from its public-facing website.
 const API_ORIGIN = "https://xyz-api.animein.net";
 const API_PREFIX = "/3/2";
+const SITE_ORIGIN = "https://animeinweb.com";
 const PAGE_SIZE = 60;
 const EPISODE_PAGE_SIZE = 30;
 const MAX_EPISODE_PAGES = 10;
@@ -70,7 +71,8 @@ function absoluteUrl(value) {
   if (!url) return undefined;
   if (url.startsWith("https://") || url.startsWith("http://")) return url;
   if (url.startsWith("//")) return `https:${url}`;
-  if (url.startsWith("/")) return `${API_ORIGIN}${url}`;
+  if (url.startsWith("/assets/")) return `${API_ORIGIN}${url}`;
+  if (url.startsWith("/")) return `${SITE_ORIGIN}${url}`;
   return `${API_ORIGIN}/${url}`;
 }
 
@@ -134,7 +136,7 @@ function currentDay() {
 
 /** Fetch the home payload used by Animein's trending and daily lists. */
 async function homeData() {
-  return request("/home/data", {
+  return request(`${API_PREFIX}/home/data`, {
     day: currentDay(),
     limit: 6,
   });
@@ -223,6 +225,7 @@ export default /** @type {import("@extension").Extension} */ ({
       description: asString(anime.synopsis) || undefined,
       status: asString(anime.status) || undefined,
       genres: parseGenres(anime),
+      url: `${SITE_ORIGIN}/anime/${encodeURIComponent(asString(anime.id))}`,
       episodes,
     };
   },
