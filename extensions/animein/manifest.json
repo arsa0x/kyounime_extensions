@@ -1,0 +1,9 @@
+{
+  "id": "animein",
+  "name": "Animein",
+  "version": "1.0.0",
+  "api_version": 1,
+  "content_types": ["anime"],
+  "capabilities": ["ongoing", "trending", "search", "details", "media"],
+  "allowed_origins": ["https://xyz-api.animein.net"]
+}
