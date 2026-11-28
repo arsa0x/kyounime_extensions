@@ -2,6 +2,32 @@
   "schema_version": 1,
   "extensions": [
     {
+      "id": "animein",
+      "name": "Animein",
+      "version": "1.0.0",
+      "description": "Anime streaming provider powered by the Animein API.",
+      "api_version": 1,
+      "content_types": [
+        "anime"
+      ],
+      "capabilities": [
+        "ongoing",
+        "trending",
+        "search",
+        "details",
+        "media"
+      ],
+      "icon": null,
+      "homepage": "https://animein.net",
+      "maintainers": [
+        "azlkh"
+      ],
+      "package": {
+        "url": "https://github.com/arsa0x/kyounime_extensions/releases/download/animein-v1.0.0/animein-1.0.0.zip",
+        "sha256": "090ca618eb03a5a8d866aa0ca089992f587edd78b621bc51a26d2fcd751166bb"
+      }
+    },
+    {
       "id": "otakudesu",
       "name": "Otakudesu",
       "version": "1.0.0",

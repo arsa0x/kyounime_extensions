@@ -2,6 +2,23 @@
   "schema_version": 1,
   "releases": [
     {
+      "id": "animein",
+      "name": "Animein",
+      "version": "1.0.0",
+      "api_version": 1,
+      "content_types": [
+        "anime"
+      ],
+      "capabilities": [
+        "ongoing",
+        "trending",
+        "search",
+        "details",
+        "media"
+      ],
+      "sha256": "090ca618eb03a5a8d866aa0ca089992f587edd78b621bc51a26d2fcd751166bb"
+    },
+    {
       "id": "otakudesu",
       "name": "Otakudesu",
       "version": "1.0.0",
