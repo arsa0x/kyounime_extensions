@@ -1,0 +1,13 @@
+{
+  "id": "komiku",
+  "name": "Komiku",
+  "version": "1.0.0",
+  "api_version": 1,
+  "content_types": ["manga"],
+  "capabilities": ["ongoing", "trending", "search", "details", "media"],
+  "entry": "index.js",
+  "allowed_origins": [
+    "https://komiku.org",
+    "https://api.komiku.org"
+  ]
+}
