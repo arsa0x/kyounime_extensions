@@ -8,6 +8,7 @@
   "entry": "index.js",
   "allowed_origins": [
     "https://komiku.org",
-    "https://api.komiku.org"
+    "https://api.komiku.org",
+    "https://img.komiku.org"
   ]
 }
