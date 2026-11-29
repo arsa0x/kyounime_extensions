@@ -124,8 +124,8 @@ function infoRow(html: string, label: string): string | undefined {
 
 function parseDetails(html: string, slug: string) {
   const title =
-    infoRow(html, "Judul") ??
-    htmlText(/<meta property="og:title" content="(?:Komik )?([^"]+)"/i.exec(html)?.[1] ?? "") ??
+    infoRow(html, "Judul") ||
+    htmlText(/<meta property="og:title" content="(?:Komik )?([^"]+)"/i.exec(html)?.[1] ?? "") ||
     slug;
   const cover = /<meta property="og:image" content="([^"]+)"/i.exec(html)?.[1];
   const description = /<p class="desc"[^>]*>([\s\S]*?)<\/p>/i.exec(html)?.[1];
