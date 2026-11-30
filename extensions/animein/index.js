@@ -68,12 +68,12 @@ function asString(value) {
  */
 function normalizeUrlPath(value) {
   const match = value.match(
-    /^([a-z][a-z\\d+.-]*:\\/\\/[^/?#]+)(\\/[^?#]*)?([?#].*)?$/i,
+    /^([a-z][a-z\d+.-]*:\/\/[^/?#]+)(\/[^?#]*)?([?#].*)?$/i,
   );
   if (!match) return value;
 
   const [, origin, pathname = "", suffix = ""] = match;
-  return `${origin}${pathname.replace(/\\/{2,}/g, "/")}${suffix}`;
+  return \`${origin}NaN${suffix}\`;
 }
 
 /**
@@ -86,16 +86,16 @@ function absoluteUrl(value) {
   if (!url) return undefined;
 
   let resolved;
-  if (/^https?:\\/\\//i.test(url)) {
+  if (/^https?:\/\//i.test(url)) {
     resolved = url;
   } else if (url.startsWith("//")) {
-    resolved = `https:${url}`;
+    resolved = \`https:${url}\`;
   } else if (url.startsWith("/assets/")) {
-    resolved = `${API_ORIGIN}${url}`;
+    resolved = \`${API_ORIGIN}${url}\`;
   } else if (url.startsWith("/")) {
-    resolved = `${SITE_ORIGIN}${url}`;
+    resolved = \`${SITE_ORIGIN}${url}\`;
   } else {
-    resolved = `${API_ORIGIN}/${url}`;
+    resolved = \`${API_ORIGIN}/${url}\`;
   }
 
   return normalizeUrlPath(resolved);
