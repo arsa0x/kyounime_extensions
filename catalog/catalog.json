@@ -4,7 +4,7 @@
     {
       "id": "animein",
       "name": "Animein",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Anime streaming provider powered by the Animein API.",
       "api_version": 1,
       "content_types": [
@@ -19,7 +19,7 @@
       ],
       "assets": {
         "icon": {
-          "url": "https://raw.githubusercontent.com/arsa0x/kyounime_extensions/animein-v1.0.1/extensions/animein/assets/icon.png",
+          "url": "https://raw.githubusercontent.com/arsa0x/kyounime_extensions/animein-v1.0.2/extensions/animein/assets/icon.png",
           "format": "png"
         }
       },
@@ -28,8 +28,8 @@
         "azlkh"
       ],
       "package": {
-        "url": "https://github.com/arsa0x/kyounime_extensions/releases/download/animein-v1.0.1/animein-1.0.1.zip",
-        "sha256": "e730dc4e3012d4d9314ec918953c6437f100073bc0ff7e71644eabc48dac2647"
+        "url": "https://github.com/arsa0x/kyounime_extensions/releases/download/animein-v1.0.2/animein-1.0.2.zip",
+        "sha256": "071cba16f97b1e195678370c97b164b2356d65e60b113637d1b95a5e60e8d7ac"
       }
     },
     {
