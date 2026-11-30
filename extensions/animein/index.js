@@ -73,7 +73,7 @@ function normalizeUrlPath(value) {
   if (!match) return value;
 
   const [, origin, pathname = "", suffix = ""] = match;
-  return \`${origin}NaN${suffix}\`;
+  return `${origin}${pathname.replace(/\/{2,}/g, "/")}${suffix}`;
 }
 
 /**
@@ -89,13 +89,13 @@ function absoluteUrl(value) {
   if (/^https?:\/\//i.test(url)) {
     resolved = url;
   } else if (url.startsWith("//")) {
-    resolved = \`https:${url}\`;
+    resolved = `https:${url}`;
   } else if (url.startsWith("/assets/")) {
-    resolved = \`${API_ORIGIN}${url}\`;
+    resolved = `${API_ORIGIN}${url}`;
   } else if (url.startsWith("/")) {
-    resolved = \`${SITE_ORIGIN}${url}\`;
+    resolved = `${SITE_ORIGIN}${url}`;
   } else {
-    resolved = \`${API_ORIGIN}/${url}\`;
+    resolved = `${API_ORIGIN}/${url}`;
   }
 
   return normalizeUrlPath(resolved);
