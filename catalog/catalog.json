@@ -17,7 +17,12 @@
         "details",
         "media"
       ],
-      "icon": null,
+      "assets": {
+        "icon": {
+          "url": "https://raw.githubusercontent.com/arsa0x/kyounime_extensions/animein-v1.0.0/extensions/animein/assets/icon.png",
+          "format": "png"
+        }
+      },
       "homepage": "https://animein.net",
       "maintainers": [
         "azlkh"
@@ -43,7 +48,12 @@
         "details",
         "media"
       ],
-      "icon": null,
+      "assets": {
+        "icon": {
+          "url": "https://raw.githubusercontent.com/arsa0x/kyounime_extensions/komiku-v1.0.0/extensions/komiku/assets/icon.png",
+          "format": "png"
+        }
+      },
       "homepage": "https://komiku.org",
       "maintainers": [
         "azlkh"
@@ -68,7 +78,12 @@
         "details",
         "media"
       ],
-      "icon": null,
+      "assets": {
+        "icon": {
+          "url": "https://raw.githubusercontent.com/arsa0x/kyounime_extensions/otakudesu-v1.0.0/extensions/otakudesu/assets/icon.png",
+          "format": "png"
+        }
+      },
       "homepage": "https://otakudesu.blog",
       "maintainers": [
         "arsa0x"

@@ -17,7 +17,20 @@
         "string",
         "null"
       ],
-      "format": "uri"
+      "format": "uri",
+      "description": "Legacy remote icon URL. Prefer assets.icon for packaged extension assets."
+    },
+    "assets": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^(?!/)(?!.*(^|/)\\\\.{1,2}(/|$))[A-Za-z0-9._/-]+$"
+      },
+      "description": "Relative paths to PNG or WebP files included in the extension package."
     },
     "homepage": {
       "type": [

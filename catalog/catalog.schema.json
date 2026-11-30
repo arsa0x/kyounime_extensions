@@ -89,6 +89,21 @@
           ],
           "format": "uri"
         },
+        "assets": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url", "format"],
+            "properties": {
+              "url": { "type": "string", "format": "uri" },
+              "format": { "enum": ["png", "webp"] }
+            }
+          }
+        },
         "homepage": {
           "type": [
             "string",

@@ -20,12 +20,44 @@ A built package has this shape:
 ```text
 provider.zip
 ├── manifest.json
-└── index.js
+├── metadata.json       # optional presentation metadata
+├── index.js
+└── assets/             # optional declared images (PNG/WebP)
 ```
 
 The script filename is controlled by `manifest.entry`. The package contains the manifest and the bundled entry script; local modules imported by the source are included in that bundle.
 
-## 3. Manifest
+## 3. Presentation metadata and assets
+
+Presentation metadata is stored in `metadata.json`, separately from the runtime manifest. It is included in the package when present.
+
+Example:
+
+```json
+{
+  "description": "Manga catalog from Example.",
+  "assets": {
+    "icon": "assets/icon.webp",
+    "banner": "assets/banner.png"
+  },
+  "homepage": "https://example.com",
+  "maintainers": ["maintainer"]
+}
+```
+
+- `description` is required and limited to 300 characters.
+- `assets` is optional. It maps an asset kind (such as `icon` or `banner`) to a path relative to the extension directory.
+- Asset kinds use lowercase letters, digits, underscores, or hyphens.
+- Only PNG and WebP files are supported. The file extension and image signature must agree.
+- Each asset is limited to 512 KiB and all declared assets together are limited to 5 MiB.
+- Asset paths must use safe relative path components. Absolute paths, `.`, `..`, backslashes, and symlinks are rejected.
+- `homepage` and `maintainers` are optional.
+
+The legacy `icon` URL field is still accepted for existing catalog metadata. New extensions should use `assets.icon` so the icon is part of the package and remains available after installation and offline.
+
+The catalog generator publishes a version-specific URL for each declared asset. The package ZIP also contains the original files, so KyouNime can use a local copy after installation.
+
+## 4. Manifest
 
 Minimal example:
 
@@ -67,7 +99,7 @@ Only declare capabilities that the extension implements and exports. When adding
 
 An origin must contain only the scheme, host, and optional port, for example `https://example.com`. Do not include a path, query, fragment, username, or password. Network requests are restricted by the host; declaring an origin does not bypass that policy.
 
-## 4. Entry point
+## 5. Entry point
 
 The entry point exports a default object containing the functions declared in the manifest.
 
@@ -119,7 +151,7 @@ Page numbers start at 1. A content summary includes an `id` and `title`, and may
 
 Check the declarations and the Rust Core implementation before relying on optional fields or behavior. A TypeScript declaration helps catch mistakes during development; it does not create or enable a host-side capability.
 
-## 5. Host-provided APIs
+## 6. Host-provided APIs
 
 Only the host-provided globals are available for network access and HTML parsing.
 
@@ -163,7 +195,7 @@ const links = document.select("a.entry").map((element) => ({
 
 This is a lightweight HTML parser, not a browser DOM. Use only the selector syntax documented in `types/api.d.ts`; browser-only APIs and unsupported CSS selectors are not available.
 
-## 6. JavaScript and TypeScript
+## 7. JavaScript and TypeScript
 
 Both source languages are supported. Pick the matching starter directory:
 
@@ -174,7 +206,7 @@ For both languages, keep `"entry": "index.js"` in the manifest. The builder look
 
 The TypeScript starter imports declarations through the configured aliases. Run `npm run typecheck` while developing. The declarations in `types/` must track the Rust Core contract; if they disagree, the runtime implementation takes precedence.
 
-## 7. QuickJS compatibility rules
+## 8. QuickJS compatibility rules
 
 The compatibility checker runs as part of `npm run check`. It parses JavaScript and TypeScript source before bundling and rejects common APIs that are not provided by the extension runtime.
 
@@ -188,7 +220,7 @@ The compatibility checker runs as part of `npm run check`. It parses JavaScript 
 
 The checker is intentionally conservative. It is a compatibility guardrail, not a complete model of QuickJS and not a security sandbox. Passing it does not prove that every ECMAScript feature or host API call works in the app; test the built extension in the actual KyouNime runtime as well.
 
-## 8. Build and validate
+## 9. Build and validate
 
 Install dependencies once:
 
@@ -219,7 +251,7 @@ Build output is written to `dist/`, which is ignored by Git.
 
 The builder checks the manifest, bundles the source, and enforces package size and entry-count limits used by Rust Core. Successful packaging is not proof that the provider works against a live website or that every host operation behaves as expected.
 
-## 9. Runtime testing with KYX
+## 10. Runtime testing with KYX
 
 Repository checks and package building do not execute an extension inside the app's JavaScript runtime. For development-time execution, use **KYX**, the KyouNime extension CLI from the [KyouNime repository](https://github.com/arsa0x/kyounime). KYX runs extensions through the same Rust/QuickJS engine used by the app.
 
@@ -257,7 +289,7 @@ kyx run makes real network requests. Use it for local development and manual run
 
 See the [KYX CLI reference](https://github.com/arsa0x/kyounime/blob/main/rust/docs/cli.md) for complete options and behavior.
 
-## 10. Practical recommendations
+## 11. Practical recommendations
 
 - Keep each provider independent and use a descriptive, stable `id`.
 - Prefer small helper functions for repeated parsing and URL handling.
