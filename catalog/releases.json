@@ -19,6 +19,23 @@
       "sha256": "090ca618eb03a5a8d866aa0ca089992f587edd78b621bc51a26d2fcd751166bb"
     },
     {
+      "id": "animein",
+      "name": "Animein",
+      "version": "1.0.1",
+      "api_version": 1,
+      "content_types": [
+        "anime"
+      ],
+      "capabilities": [
+        "ongoing",
+        "trending",
+        "search",
+        "details",
+        "media"
+      ],
+      "sha256": "e730dc4e3012d4d9314ec918953c6437f100073bc0ff7e71644eabc48dac2647"
+    },
+    {
       "id": "komiku",
       "name": "Komiku",
       "version": "1.0.0",
