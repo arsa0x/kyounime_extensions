@@ -65,12 +65,29 @@ function discoverExtensions() {
       const manifest = readJson(manifestFile);
       const metadata = readJson(metadataFile);
       assert(manifest.id === entry.name, `${entry.name}: directory name must match manifest.id`);
-      assert(Object.keys(metadata).every((key) => ["description", "icon", "homepage", "maintainers"].includes(key)),
+      assert(Object.keys(metadata).every((key) => ["description", "icon", "assets", "homepage", "maintainers"].includes(key)),
         `${entry.name}: metadata.json contains an unsupported field`);
       assert(typeof metadata.description === "string" && metadata.description.trim().length > 0 && metadata.description.length <= 300,
         `${entry.name}: metadata.description must contain 1-300 characters`);
       validateWebUrl(metadata.icon ?? null, `${entry.name}: metadata.icon`);
       validateWebUrl(metadata.homepage ?? null, `${entry.name}: metadata.homepage`);
+      const assets = metadata.assets ?? {};
+      assert(assets && typeof assets === "object" && !Array.isArray(assets),
+        `${entry.name}: metadata.assets must be an object`);
+      for (const [kind, assetPath] of Object.entries(assets)) {
+        assert(/^[a-z][a-z0-9_-]{0,31}$/.test(kind), `${entry.name}: invalid asset kind "${kind}"`);
+        assert(typeof assetPath === "string" && assetPath.trim() && !assetPath.startsWith("/") &&
+          !assetPath.includes("\\\\") && !assetPath.includes(":") &&
+          assetPath.split("/").every((part) => part && part !== "." && part !== ".." && /^[A-Za-z0-9._-]+$/.test(part)),
+          `${entry.name}: metadata.assets.${kind} must be a safe relative path`);
+        const extension = path.posix.extname(assetPath).toLowerCase();
+        assert(extension === ".png" || extension === ".webp",
+          `${entry.name}: metadata.assets.${kind} must reference PNG or WebP`);
+        const assetFile = path.resolve(dir, ...assetPath.split("/"));
+        assert(assetFile.startsWith(dir + path.sep) && fs.existsSync(assetFile) &&
+          fs.lstatSync(assetFile).isFile() && !fs.lstatSync(assetFile).isSymbolicLink(),
+          `${entry.name}: metadata asset not found or not a regular file: ${assetPath}`);
+      }
       const maintainers = metadata.maintainers ?? [];
       assert(Array.isArray(maintainers) && maintainers.every((item) => typeof item === "string" && item.trim()),
         `${entry.name}: metadata.maintainers must be an array of non-empty strings`);
@@ -135,6 +152,16 @@ function main() {
           content_types: release.content_types,
           capabilities: release.capabilities,
           ...(metadata.icon !== undefined ? { icon: metadata.icon } : {}),
+          ...(metadata.assets && Object.keys(metadata.assets).length > 0 ? {
+            assets: Object.fromEntries(Object.entries(metadata.assets).map(([kind, assetPath]) => {
+              const format = path.posix.extname(assetPath).slice(1).toLowerCase();
+              const tag = `${release.id}-v${release.version}`;
+              return [kind, {
+                url: `https://raw.githubusercontent.com/${REPOSITORY}/${tag}/extensions/${release.id}/${assetPath}`,
+                format
+              }];
+            }))
+          } : {}),
           ...(metadata.homepage !== undefined ? { homepage: metadata.homepage } : {}),
           ...(metadata.maintainers !== undefined ? { maintainers: metadata.maintainers } : {}),
           package: {
