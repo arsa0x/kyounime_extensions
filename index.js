@@ -323,7 +323,7 @@ function readMetadata(dir, entry) {
 
   const allowed = new Set(["description", "icon", "assets", "homepage", "maintainers"]);
   for (const key of Object.keys(metadata)) {
-    if (!allowed.has(key)) throw new BuildError(\`metadata.json contains unsupported field "\${key}"\`);
+    if (!allowed.has(key)) throw new BuildError(`metadata.json contains unsupported field "${key}"`);
   }
   if (typeof metadata.description !== "string" || !metadata.description.trim() || metadata.description.length > 300) {
     throw new BuildError('metadata "description" must contain 1-300 characters');
@@ -333,12 +333,12 @@ function readMetadata(dir, entry) {
     const value = metadata[key];
     if (value === undefined || value === null) continue;
     if (typeof value !== "string" || !value.trim()) {
-      throw new BuildError(\`metadata "\${key}" must be an HTTPS URL or null\`);
+      throw new BuildError(`metadata "${key}" must be an HTTPS URL or null`);
     }
     let url;
-    try { url = new URL(value); } catch { throw new BuildError(\`metadata "\${key}" is not a valid URL\`); }
+    try { url = new URL(value); } catch { throw new BuildError(`metadata "${key}" is not a valid URL`); }
     if (url.protocol !== "https:" || !url.hostname) {
-      throw new BuildError(\`metadata "\${key}" must use HTTPS\`);
+      throw new BuildError(`metadata "${key}" must use HTTPS`);
     }
   }
 
@@ -357,25 +357,25 @@ function readMetadata(dir, entry) {
     }
 
     for (const [kind, assetPath] of Object.entries(metadata.assets).sort(([a], [b]) => a.localeCompare(b))) {
-      if (!/^[a-z][a-z0-9_-]{0,31}$/.test(kind)) throw new BuildError(\`invalid asset kind "\${kind}"\`);
+      if (!/^[a-z][a-z0-9_-]{0,31}$/.test(kind)) throw new BuildError(`invalid asset kind "${kind}"`);
       if (typeof assetPath !== "string" || !assetPath.trim()) {
-        throw new BuildError(\`metadata.assets.\${kind} must be a relative file path\`);
+        throw new BuildError(`metadata.assets.${kind} must be a relative file path`);
       }
-      if (assetPath.startsWith("/") || assetPath.includes("\\\\") || assetPath.includes(":") ||
+      if (assetPath.startsWith("/") || assetPath.includes(String.fromCharCode(92)) || assetPath.includes(":") ||
           assetPath.includes("\0") ||
           assetPath.split("/").some((part) => !part || part === "." || part === ".." || !/^[A-Za-z0-9._-]+$/.test(part))) {
-        throw new BuildError(\`metadata.assets.\${kind} has an unsafe path\`);
+        throw new BuildError(`metadata.assets.${kind} has an unsafe path`);
       }
       if (assetPath === "manifest.json" || assetPath === "metadata.json" || assetPath === entry) {
-        throw new BuildError(\`metadata.assets.\${kind} conflicts with a reserved package file\`);
+        throw new BuildError(`metadata.assets.${kind} conflicts with a reserved package file`);
       }
-      if (declaredPaths.has(assetPath)) throw new BuildError(\`asset path "\${assetPath}" is declared more than once\`);
+      if (declaredPaths.has(assetPath)) throw new BuildError(`asset path "${assetPath}" is declared more than once`);
       declaredPaths.add(assetPath);
 
       const absolute = path.resolve(dir, ...assetPath.split("/"));
       const relative = path.relative(dir, absolute);
-      if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
-        throw new BuildError(\`metadata.assets.\${kind} resolves outside the extension directory\`);
+      if (!relative || (relative === ".." || relative.startsWith(".." + path.sep)) || path.isAbsolute(relative)) {
+        throw new BuildError(`metadata.assets.${kind} resolves outside the extension directory`);
       }
 
       let current = dir;
@@ -383,16 +383,16 @@ function readMetadata(dir, entry) {
         current = path.join(current, part);
         let stat;
         try { stat = fs.lstatSync(current); }
-        catch { throw new BuildError(\`metadata asset not found: \${assetPath}\`); }
-        if (stat.isSymbolicLink()) throw new BuildError(\`metadata asset must not use symlinks: \${assetPath}\`);
+        catch { throw new BuildError(`metadata asset not found: ${assetPath}`); }
+        if (stat.isSymbolicLink()) throw new BuildError(`metadata asset must not use symlinks: ${assetPath}`);
         if (current !== absolute && !stat.isDirectory()) {
-          throw new BuildError(\`metadata asset parent is not a directory: \${assetPath}\`);
+          throw new BuildError(`metadata asset parent is not a directory: ${assetPath}`);
         }
       }
 
       const stat = fs.lstatSync(absolute);
-      if (!stat.isFile()) throw new BuildError(\`metadata asset is not a regular file: \${assetPath}\`);
-      if (stat.size > MAX_ASSET_BYTES) throw new BuildError(\`asset "\${assetPath}" exceeds the 512 KiB per-asset limit\`);
+      if (!stat.isFile()) throw new BuildError(`metadata asset is not a regular file: ${assetPath}`);
+      if (stat.size > MAX_ASSET_BYTES) throw new BuildError(`asset "${assetPath}" exceeds the 512 KiB per-asset limit`);
 
       const extension = path.posix.extname(assetPath).toLowerCase();
       const data = fs.readFileSync(absolute);
@@ -401,7 +401,7 @@ function readMetadata(dir, entry) {
       const isWebp = extension === ".webp" && data.length >= 12 &&
         data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP";
       if (!isPng && !isWebp) {
-        throw new BuildError(\`asset "\${assetPath}" must be a valid PNG or WebP file matching its extension\`);
+        throw new BuildError(`asset "${assetPath}" must be a valid PNG or WebP file matching its extension`);
       }
 
       totalAssetBytes += data.length;

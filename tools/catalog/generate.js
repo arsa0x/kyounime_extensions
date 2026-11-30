@@ -77,7 +77,7 @@ function discoverExtensions() {
       for (const [kind, assetPath] of Object.entries(assets)) {
         assert(/^[a-z][a-z0-9_-]{0,31}$/.test(kind), `${entry.name}: invalid asset kind "${kind}"`);
         assert(typeof assetPath === "string" && assetPath.trim() && !assetPath.startsWith("/") &&
-          !assetPath.includes("\\\\") && !assetPath.includes(":") &&
+          !assetPath.includes(String.fromCharCode(92)) && !assetPath.includes(":") &&
           assetPath.split("/").every((part) => part && part !== "." && part !== ".." && /^[A-Za-z0-9._-]+$/.test(part)),
           `${entry.name}: metadata.assets.${kind} must be a safe relative path`);
         const extension = path.posix.extname(assetPath).toLowerCase();
