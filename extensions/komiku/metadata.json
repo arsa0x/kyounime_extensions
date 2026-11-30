@@ -1,6 +1,8 @@
 {
   "description": "Indonesian manga, manhwa, and manhua catalog from Komiku.",
-  "icon": null,
+  "icon": {
+    "icon": "assets/icon.png"
+  },
   "homepage": "https://komiku.org",
   "maintainers": ["azlkh"]
 }

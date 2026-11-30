@@ -1,6 +1,8 @@
 {
   "description": "Anime streaming provider powered by the Animein API.",
-  "icon": null,
+  "icon": {
+    "icon": "assets/icon.png"
+  },
   "homepage": "https://animein.net",
   "maintainers": ["azlkh"]
 }

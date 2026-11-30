@@ -1,6 +1,8 @@
 {
   "description": "Anime streaming provider for Otakudesu.",
-  "icon": null,
+  "icon": {
+    "icon": "assets/icon.png"
+  },
   "homepage": "https://otakudesu.blog",
   "maintainers": ["arsa0x"]
 }
