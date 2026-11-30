@@ -1,6 +1,6 @@
 {
   "description": "Anime streaming provider for Otakudesu.",
-  "icon": {
+  "assets": {
     "icon": "assets/icon.png"
   },
   "homepage": "https://otakudesu.blog",
