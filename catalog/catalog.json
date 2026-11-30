@@ -28,6 +28,32 @@
       }
     },
     {
+      "id": "komiku",
+      "name": "Komiku",
+      "version": "1.0.0",
+      "description": "Indonesian manga, manhwa, and manhua catalog from Komiku.",
+      "api_version": 1,
+      "content_types": [
+        "manga"
+      ],
+      "capabilities": [
+        "ongoing",
+        "trending",
+        "search",
+        "details",
+        "media"
+      ],
+      "icon": null,
+      "homepage": "https://komiku.org",
+      "maintainers": [
+        "azlkh"
+      ],
+      "package": {
+        "url": "https://github.com/arsa0x/kyounime_extensions/releases/download/komiku-v1.0.0/komiku-1.0.0.zip",
+        "sha256": "f0eb4f8bc16b3c1d6d7b49e67d8ad77a35d84bf7cb1f90fe3ce8bdbcdf935c26"
+      }
+    },
+    {
       "id": "otakudesu",
       "name": "Otakudesu",
       "version": "1.0.0",

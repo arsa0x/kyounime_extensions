@@ -19,6 +19,23 @@
       "sha256": "090ca618eb03a5a8d866aa0ca089992f587edd78b621bc51a26d2fcd751166bb"
     },
     {
+      "id": "komiku",
+      "name": "Komiku",
+      "version": "1.0.0",
+      "api_version": 1,
+      "content_types": [
+        "manga"
+      ],
+      "capabilities": [
+        "ongoing",
+        "trending",
+        "search",
+        "details",
+        "media"
+      ],
+      "sha256": "f0eb4f8bc16b3c1d6d7b49e67d8ad77a35d84bf7cb1f90fe3ce8bdbcdf935c26"
+    },
+    {
       "id": "otakudesu",
       "name": "Otakudesu",
       "version": "1.0.0",
