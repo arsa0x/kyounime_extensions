@@ -35,7 +35,7 @@
     {
       "id": "komiku",
       "name": "Komiku",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Indonesian manga, manhwa, and manhua catalog from Komiku.",
       "api_version": 1,
       "content_types": [
@@ -50,7 +50,7 @@
       ],
       "assets": {
         "icon": {
-          "url": "https://raw.githubusercontent.com/arsa0x/kyounime_extensions/komiku-v1.0.0/extensions/komiku/assets/icon.png",
+          "url": "https://raw.githubusercontent.com/arsa0x/kyounime_extensions/komiku-v1.0.1/extensions/komiku/assets/icon.png",
           "format": "png"
         }
       },
@@ -59,8 +59,8 @@
         "azlkh"
       ],
       "package": {
-        "url": "https://github.com/arsa0x/kyounime_extensions/releases/download/komiku-v1.0.0/komiku-1.0.0.zip",
-        "sha256": "f0eb4f8bc16b3c1d6d7b49e67d8ad77a35d84bf7cb1f90fe3ce8bdbcdf935c26"
+        "url": "https://github.com/arsa0x/kyounime_extensions/releases/download/komiku-v1.0.1/komiku-1.0.1.zip",
+        "sha256": "4fa9a1e93a2e53bfdb914f9a467529c846ad5347bfb368bd5028e2bd3aab90f6"
       }
     },
     {
