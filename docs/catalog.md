@@ -57,7 +57,7 @@ For that reason, `catalog/releases.json` records the manifest values and checksu
 }
 ```
 
-The checksum above is illustrative, not a real release checksum. Release records are append-only: do not edit an existing version's snapshot or checksum after publication. A future release workflow will add a new record after its GitHub Release asset has been successfully uploaded.
+The checksum above is illustrative, not a real release checksum. Release records are append-only: do not edit an existing version's snapshot or checksum after publication. The GitHub Actions workflow in `.github/workflows/release.yml` creates a new record only after the corresponding ZIP and checksum have been built and uploaded to a GitHub Release.
 
 ## Generated catalog
 
@@ -97,6 +97,18 @@ The catalog entry combines the published manifest snapshot, current presentation
 ```
 
 The catalog is intentionally empty until at least one extension has a published release record. Source code present in the repository is not automatically considered installable from the online catalog.
+
+## Publishing a release
+
+The release workflow is triggered by pushing a tag that follows `<extension-id>-v<major>.<minor>.<patch>` (for example, `otakudesu-v1.0.1`). It checks out the tagged commit, runs the repository checks, builds the ZIP from that exact source, calculates its SHA-256, and creates a GitHub Release containing the ZIP and `SHA256SUMS`. It then appends the immutable release snapshot to `catalog/releases.json` on `main` and regenerates `catalog/catalog.json`.
+
+To publish an extension:
+
+1. Update the extension's `manifest.json` version and merge that change into `main`.
+2. Create and push the matching tag against the merged commit: `git tag -a <id>-v<version> -m "Release <id> <version>"`, then `git push origin <id>-v<version>`.
+3. Wait for the **Publish extension release** workflow to finish. Confirm that the GitHub Release contains the ZIP and `SHA256SUMS`, and that the catalog commit on `main` contains the new release record.
+
+Do not manually add release records or regenerate the catalog as part of the version-bump change. The workflow does that after the package is successfully published. Tags and published version snapshots are immutable; use a new version if a release needs to be corrected.
 
 ## Commands
 
