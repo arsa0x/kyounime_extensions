@@ -17,14 +17,18 @@ Every provider directory must contain a `metadata.json` file:
 ```json
 {
   "description": "Anime streaming provider for Otakudesu.",
-  "icon": null,
+  "assets": {
+    "icon": "assets/icon.webp"
+  },
   "homepage": "https://otakudesu.blog",
   "maintainers": ["arsa0x"]
 }
 ```
 
 - `description` is required and limited to 300 characters.
-- `icon` is an optional HTTPS URL or null.
+- `assets` is an optional object mapping asset kinds (for example, `icon` or `banner`) to relative PNG/WebP paths included in the extension package.
+- Each asset is limited to 512 KiB; declared assets together are limited to 5 MiB. Absolute paths, traversal components, backslashes, and symlinks are rejected.
+- The legacy `icon` field remains an optional HTTPS URL or null for compatibility. Prefer `assets.icon` for new extensions.
 - `homepage` is an optional HTTPS URL or null.
 - `maintainers` is an optional array of display names or GitHub handles.
 
@@ -61,7 +65,7 @@ The generator selects the highest stable SemVer release for each extension. The 
 
 `https://github.com/arsa0x/kyounime_extensions/releases/download/<id>-v<version>/<id>-<version>.zip`
 
-The catalog entry combines the published manifest snapshot, current presentation metadata, and the exact ZIP checksum:
+The catalog entry combines the published manifest snapshot, current presentation metadata, and the exact ZIP checksum. For each declared asset, the generator derives a version-tagged raw GitHub URL so Browse can load it before installation. The installed package also carries the same file for offline use:
 
 ```json
 {
@@ -75,7 +79,12 @@ The catalog entry combines the published manifest snapshot, current presentation
       "api_version": 1,
       "content_types": ["anime"],
       "capabilities": ["ongoing", "search", "details", "media"],
-      "icon": null,
+      "assets": {
+        "icon": {
+          "url": "https://raw.githubusercontent.com/arsa0x/kyounime_extensions/otakudesu-v1.0.0/extensions/otakudesu/assets/icon.webp",
+          "format": "webp"
+        }
+      },
       "homepage": "https://otakudesu.blog",
       "maintainers": ["arsa0x"],
       "package": {
