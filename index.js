@@ -603,8 +603,6 @@ async function buildOne(dir, args) {
     `  bundle   ${kib(script.length)}${args.minify ? " (minified)" : ""}`,
   );
 
-  if (args.check) return;
-
   const manifestBuffer = Buffer.from(manifest.text, "utf8");
   const metadataBuffer = metadata.text === null ? null : Buffer.from(metadata.text, "utf8");
   const packageFiles = [
@@ -627,6 +625,8 @@ async function buildOne(dir, args) {
       `the ZIP is ${kib(zip.length)}; Rust Core allows at most 16 MiB`,
     );
   }
+
+  if (args.check) return;
 
   const outputFolder = path.join(args.out, manifest.id);
   const outputEntry = path.join(outputFolder, ...manifest.entry.split("/"));
