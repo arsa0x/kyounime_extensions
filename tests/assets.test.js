@@ -101,7 +101,9 @@ test("rejects unsafe asset paths", (t) => {
 });
 
 test("rejects a file whose bytes do not match its declared image format", (t) => {
-  const { extension, output } = createFixture(t, { icon: "assets/banner.webp" });
+  const { extension, output } = createFixture(t, { icon: "assets/icon.png" });
+  fs.writeFileSync(path.join(extension, "assets", "icon.png"),
+    Buffer.from([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]));
   assert.throws(() => runBuilder(extension, output), (error) => {
     assert.equal(error.status, 1);
     assert.match(String(error.stderr), /valid PNG or WebP/);
