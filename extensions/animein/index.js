@@ -62,6 +62,21 @@ function asString(value) {
 }
 
 /**
+ * Collapse repeated slashes in the URL path without touching the scheme,
+ * authority, query, or fragment.
+ * @param {string} value
+ */
+function normalizeUrlPath(value) {
+  const match = value.match(
+    /^([a-z][a-z\\d+.-]*:\\/\\/[^/?#]+)(\\/[^?#]*)?([?#].*)?$/i,
+  );
+  if (!match) return value;
+
+  const [, origin, pathname = "", suffix = ""] = match;
+  return `${origin}${pathname.replace(/\\/{2,}/g, "/")}${suffix}`;
+}
+
+/**
  * The API returns a mixture of absolute, protocol-relative and root-relative
  * image/stream URLs.
  * @param {unknown} value
@@ -69,11 +84,21 @@ function asString(value) {
 function absoluteUrl(value) {
   const url = asString(value);
   if (!url) return undefined;
-  if (url.startsWith("https://") || url.startsWith("http://")) return url;
-  if (url.startsWith("//")) return `https:${url}`;
-  if (url.startsWith("/assets/")) return `${API_ORIGIN}${url}`;
-  if (url.startsWith("/")) return `${SITE_ORIGIN}${url}`;
-  return `${API_ORIGIN}/${url}`;
+
+  let resolved;
+  if (/^https?:\\/\\//i.test(url)) {
+    resolved = url;
+  } else if (url.startsWith("//")) {
+    resolved = `https:${url}`;
+  } else if (url.startsWith("/assets/")) {
+    resolved = `${API_ORIGIN}${url}`;
+  } else if (url.startsWith("/")) {
+    resolved = `${SITE_ORIGIN}${url}`;
+  } else {
+    resolved = `${API_ORIGIN}/${url}`;
+  }
+
+  return normalizeUrlPath(resolved);
 }
 
 /** @param {any} item */
