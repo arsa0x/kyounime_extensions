@@ -1,9 +1,20 @@
 {
   "id": "animein",
   "name": "Animein",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "api_version": 1,
   "content_types": ["anime"],
   "capabilities": ["ongoing", "trending", "search", "details", "media"],
-  "allowed_origins": ["https://xyz-api.animein.net"]
+  "allowed_origins": ["https://xyz-api.animein.net"],
+  "image_headers": [
+    {
+      "hosts": ["xyz-api.animein.net", "animeinweb.com"],
+      "headers": {
+        "Accept": "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Referer": "https://animeinweb.com/",
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0"
+      }
+    }
+  ]
 }
