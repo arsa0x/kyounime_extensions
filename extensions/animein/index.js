@@ -105,7 +105,8 @@ function absoluteUrl(value) {
 function parseSummary(item) {
   const id = asString(item?.id);
   const title = asString(item?.title);
-  const poster = absoluteUrl(item?.image_poster || item?.image_cover);
+  const poster = absoluteUrl(item?.image_poster);
+  const banner = absoluteUrl(item?.image_cover);
 
   if (!id || !title) return undefined;
 
@@ -113,6 +114,7 @@ function parseSummary(item) {
     id,
     title,
     poster,
+    banner,
     url: `${SITE_ORIGIN}/anime/${encodeURIComponent(id)}`,
   };
 }
