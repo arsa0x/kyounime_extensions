@@ -105,14 +105,14 @@ function absoluteUrl(value) {
 function parseSummary(item) {
   const id = asString(item?.id);
   const title = asString(item?.title);
-  const cover = absoluteUrl(item?.image_poster || item?.image_cover);
+  const poster = absoluteUrl(item?.image_poster || item?.image_cover);
 
   if (!id || !title) return undefined;
 
   return {
     id,
     title,
-    cover,
+    poster,
     url: `${SITE_ORIGIN}/anime/${encodeURIComponent(id)}`,
   };
 }
@@ -247,7 +247,7 @@ export default /** @type {import("@extension").Extension} */ ({
     return {
       id: asString(anime.id),
       title: asString(anime.title) || asString(id),
-      cover: absoluteUrl(anime.image_poster || anime.image_cover),
+      poster: absoluteUrl(anime.image_poster || anime.image_cover),
       description: asString(anime.synopsis) || undefined,
       status: asString(anime.status) || undefined,
       genres: parseGenres(anime),

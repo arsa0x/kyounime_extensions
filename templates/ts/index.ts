@@ -16,12 +16,13 @@ const SAMPLE: ContentSummary[] = [
   {
     id: "sample-1",
     title: "Sample title one",
-    cover: "https://example.com/1.jpg",
+    poster: "https://example.com/1.jpg",
+    banner: "https://example.com/banner-1.jpg",
   },
   {
     id: "sample-2",
     title: "Sample title two",
-    cover: "https://example.com/2.jpg",
+    poster: "https://example.com/2.jpg",
   },
 ];
 

@@ -122,7 +122,8 @@ export default {
     const items = document.select(".item").map((element) => ({
       id: element.selectFirst("a")?.attr("href") ?? "",
       title: element.selectFirst(".title")?.normalizedText ?? "",
-      cover: element.selectFirst("img")?.attr("src"),
+      poster: element.selectFirst("img")?.attr("src"),
+      banner: element.selectFirst(".banner img")?.attr("src"),
     })).filter((item) => item.id && item.title);
 
     return {
@@ -147,7 +148,7 @@ The host API declarations in `types/` describe the current authoring-time shapes
 | `details` | `{ id }` | Content details |
 | `media` | `{ content_id, episode_id }` | A list of media sources |
 
-Page numbers start at 1. A content summary includes an `id` and `title`, and may include `cover` and `url`. A media source includes a `url` and may include a `label` and request `headers`.
+Page numbers start at 1. A content summary includes an `id` and `title`, and may include `poster` (portrait artwork), `banner` (landscape artwork), the legacy `cover` field, and `url`. If `poster` is omitted, Rust Core uses `cover` as its fallback. Keep `cover` only when maintaining compatibility with older extension data; new extensions should return `poster` and optionally `banner`. A media source includes a `url` and may include a `label` and request `headers`.
 
 Check the declarations and the Rust Core implementation before relying on optional fields or behavior. A TypeScript declaration helps catch mistakes during development; it does not create or enable a host-side capability.
 

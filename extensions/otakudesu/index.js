@@ -133,7 +133,7 @@ function parseSummary(/** @type {Element} */ el) {
   return {
     id: idFromUrl(url),
     title: el.selectFirst("h2.jdlflm")?.normalizedText ?? "",
-    cover: el.selectFirst(".thumb a .thumbz img")?.attr("src"),
+    poster: el.selectFirst(".thumb a .thumbz img")?.attr("src"),
     url: url || undefined,
   };
 }
@@ -181,7 +181,7 @@ export default /** @type {import("@extension").Extension} */ ({
       items.push({
         id: idFromUrl(url),
         title,
-        cover: el.selectFirst("img")?.attr("src"),
+        poster: el.selectFirst("img")?.attr("src"),
         url,
       });
     }
@@ -228,7 +228,7 @@ export default /** @type {import("@extension").Extension} */ ({
     return {
       id,
       title: field(root, "Judul") || id,
-      cover: root.selectFirst("img")?.attr("src"),
+      poster: root.selectFirst("img")?.attr("src"),
       description: paragraphs.length ? paragraphs.join("\n\n") : undefined,
       status: field(root, "Status") || undefined,
       genres,

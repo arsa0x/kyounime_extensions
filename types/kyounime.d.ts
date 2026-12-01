@@ -19,6 +19,11 @@ export interface Episode {
 export interface ContentDetails {
 	id: string;
 	title: string;
+	/** Portrait artwork used for the details poster. */
+	poster?: string;
+	/** Landscape artwork used for the details backdrop. */
+	banner?: string;
+	/** @deprecated Use poster instead. Kept for older extensions. */
 	cover?: string;
 	description?: string;
 	/**
@@ -39,6 +44,11 @@ export interface ContentDetails {
 export interface ContentSummary {
 	id: string;
 	title: string;
+	/** Portrait artwork for listing cards and the content poster. */
+	poster?: string;
+	/** Landscape artwork for featured backgrounds. */
+	banner?: string;
+	/** @deprecated Use poster instead. Kept for older extensions. */
 	cover?: string;
 	/** The page on the original website, if any. */
 	url?: string;

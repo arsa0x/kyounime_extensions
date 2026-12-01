@@ -1,7 +1,7 @@
 {
   "id": "animein",
   "name": "Animein",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "api_version": 1,
   "content_types": ["anime"],
   "capabilities": ["ongoing", "trending", "search", "details", "media"],
