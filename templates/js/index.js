@@ -18,7 +18,8 @@
 //   const items = doc.select("article.item").map((el) => ({
 //     id: el.selectFirst("a")?.attr("href") ?? "",
 //     title: el.selectFirst("h2")?.normalizedText ?? "",
-//     cover: el.selectFirst("img")?.attr("src"),
+//     poster: el.selectFirst("img")?.attr("src"),
+//     banner: el.selectFirst(".banner img")?.attr("src"),
 //   }));
 
 /** @type {import("@kyounime").ContentSummary[]} */
@@ -26,12 +27,13 @@ const SAMPLE = [
   {
     id: "sample-1",
     title: "Sample title one",
-    cover: "https://example.com/1.jpg",
+    poster: "https://example.com/1.jpg",
+    banner: "https://example.com/banner-1.jpg",
   },
   {
     id: "sample-2",
     title: "Sample title two",
-    cover: "https://example.com/2.jpg",
+    poster: "https://example.com/2.jpg",
   },
 ];
 
