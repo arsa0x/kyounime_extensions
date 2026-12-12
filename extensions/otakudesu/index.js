@@ -164,6 +164,10 @@ export default /** @type {import("@extension").Extension} */ ({
     return listing("/ongoing-anime/", page);
   },
 
+  complete({ page }) {
+    return listing("/complete-anime/", page);
+  },
+
   async search({ query }) {
     // The site's search is not paginated.
     const response = await get("/", { s: query, post_type: "anime" });
