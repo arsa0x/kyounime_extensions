@@ -11,7 +11,13 @@
  * interrupted sooner) and may return at most 8 MiB of JSON.
  */
 
-import type { Page, ContentSummary, ContentDetails, Episode, MediaSource } from "./kyounime";
+import type {
+  Page,
+  ContentSummary,
+  ContentDetails,
+  Episode,
+  MediaSource,
+} from "./kyounime";
 
 /** IDs may be numeric in scraped JSON; the host normalizes them to strings. */
 type ExtensionId = string | number;
@@ -25,7 +31,9 @@ type ExtensionContentDetails = Omit<ContentDetails, "id" | "episodes"> & {
 export interface Extension {
   /** Currently airing anime / recently updated manga. */
   ongoing?(args: PageArgs): Awaitable<Page<ExtensionContentSummary>>;
+  complete?(args: PageArgs): Awaitable<Page<ExtensionContentSummary>>;
   trending?(args: PageArgs): Awaitable<Page<ExtensionContentSummary>>;
+  upcoming?(args: PageArgs): Awaitable<Page<ExtensionContentSummary>>;
   search?(args: SearchArgs): Awaitable<Page<ExtensionContentSummary>>;
   /** One title with its metadata and its episodes (anime) or chapters (manga). */
   details?(args: ContentArgs): Awaitable<ExtensionContentDetails>;
