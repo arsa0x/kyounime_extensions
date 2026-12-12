@@ -1,9 +1,9 @@
 {
   "id": "otakudesu",
   "name": "Otakudesu",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "api_version": 1,
   "content_types": ["anime"],
-  "capabilities": ["ongoing", "search", "details", "media"],
+  "capabilities": ["ongoing", "complete","search", "details", "media"],
   "allowed_origins": ["https://otakudesu.blog"]
 }
