@@ -10,7 +10,8 @@ const MAX_EPISODE_PAGES = 10;
 
 const http = new Http(API_ORIGIN, {
   headers: {
-    "user-agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36",
+    "user-agent":
+      "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36",
     accept: "application/json, text/plain, */*",
   },
 });
@@ -26,7 +27,9 @@ async function request(path, query) {
     : await http.get(path);
 
   if (!response.ok) {
-    throw new Error(`Animein API returned HTTP ${response.statusCode} (${path})`);
+    throw new Error(
+      `Animein API returned HTTP ${response.statusCode} (${path})`,
+    );
   }
 
   let payload;
@@ -38,9 +41,7 @@ async function request(path, query) {
 
   if (payload?.error) {
     const message =
-      typeof payload.error === "string"
-        ? payload.error
-        : payload.error.message;
+      typeof payload.error === "string" ? payload.error : payload.error.message;
     throw new Error(message || "Animein API reported an error");
   }
 
@@ -130,7 +131,9 @@ function parseEpisode(item) {
 
   return {
     id,
-    title: asString(item?.title) || (number !== undefined ? `Episode ${number}` : undefined),
+    title:
+      asString(item?.title) ||
+      (number !== undefined ? `Episode ${number}` : undefined),
     number: Number.isFinite(number) ? number : undefined,
     date: asString(item?.key_time) || undefined,
   };
@@ -150,15 +153,7 @@ function parseGenres(item) {
 }
 
 function currentDay() {
-  const days = [
-    "MINGGU",
-    "SENIN",
-    "SELASA",
-    "RABU",
-    "KAMIS",
-    "JUMAT",
-    "SABTU",
-  ];
+  const days = ["MINGGU", "SENIN", "SELASA", "RABU", "KAMIS", "JUMAT", "SABTU"];
   return days[new Date().getDay()];
 }
 
@@ -194,6 +189,14 @@ export default /** @type {import("@extension").Extension} */ ({
     };
   },
 
+  async upcoming() {
+    const data = await homeData();
+    return {
+      items: parseListing(data.waiting),
+      has_next: false,
+    };
+  },
+
   async search({ query, page }) {
     const data = await request(`${API_PREFIX}/explore/movie`, {
       page: Math.max(0, page - 1),
@@ -210,9 +213,7 @@ export default /** @type {import("@extension").Extension} */ ({
 
   async details({ id }) {
     const encodedId = encodeURIComponent(id);
-    const detailData = await request(
-      `${API_PREFIX}/movie/detail/${encodedId}`,
-    );
+    const detailData = await request(`${API_PREFIX}/movie/detail/${encodedId}`);
     const anime = detailData.movie;
 
     if (!anime || !asString(anime.id)) {
