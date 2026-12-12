@@ -32,7 +32,9 @@ const MAX_TOTAL_ASSETS_BYTES = 5 * 1024 * 1024;
 
 const CAPABILITIES = new Set([
   "ongoing",
+  "complete",
   "trending",
+  "upcoming",
   "search",
   "details",
   "media",
@@ -159,7 +161,9 @@ function validateEntry(entry) {
     entry.startsWith("\\") ||
     entry.includes(":") ||
     entry.includes("\0") ||
-    entry.split(/[\\/]/).some((part) => part === "" || part === "." || part === "..")
+    entry
+      .split(/[\\/]/)
+      .some((part) => part === "" || part === "." || part === "..")
   ) {
     throw new BuildError(
       `invalid entry "${entry}": expected a safe relative path without empty, "." or ".." components`,
@@ -190,9 +194,7 @@ function readManifest(dir) {
   try {
     manifest = JSON.parse(text);
   } catch (error) {
-    throw new BuildError(
-      "manifest.json is not valid JSON: " + error.message,
-    );
+    throw new BuildError("manifest.json is not valid JSON: " + error.message);
   }
 
   if (
@@ -204,10 +206,7 @@ function readManifest(dir) {
   }
 
   const id = requiredString(manifest, "id", 64);
-  if (
-    !/^[a-z0-9][a-z0-9._-]*$/.test(id) ||
-    id.endsWith(".")
-  ) {
+  if (!/^[a-z0-9][a-z0-9._-]*$/.test(id) || id.endsWith(".")) {
     throw new BuildError(
       `invalid id "${id}": use 1-64 lowercase ASCII letters, digits, ".", "_" or "-", starting with a letter or digit and not ending in "."`,
     );
@@ -235,9 +234,7 @@ function readManifest(dir) {
     !Array.isArray(manifest.content_types) ||
     manifest.content_types.length === 0
   ) {
-    throw new BuildError(
-      'manifest "content_types" must be a non-empty array',
-    );
+    throw new BuildError('manifest "content_types" must be a non-empty array');
   }
 
   const contentTypes = new Set();
@@ -259,17 +256,12 @@ function readManifest(dir) {
     !Array.isArray(manifest.capabilities) ||
     manifest.capabilities.length === 0
   ) {
-    throw new BuildError(
-      'manifest "capabilities" must be a non-empty array',
-    );
+    throw new BuildError('manifest "capabilities" must be a non-empty array');
   }
 
   const capabilities = new Set();
   for (const capability of manifest.capabilities) {
-    if (
-      typeof capability !== "string" ||
-      !CAPABILITIES.has(capability)
-    ) {
+    if (typeof capability !== "string" || !CAPABILITIES.has(capability)) {
       throw new BuildError(
         `unknown capability "${capability}". Supported: ${[...CAPABILITIES].join(", ")}`,
       );
@@ -307,7 +299,8 @@ function readManifest(dir) {
 function readMetadata(dir, entry) {
   const file = path.join(dir, "metadata.json");
   if (!fs.existsSync(file)) return { text: null, assets: [] };
-  if (!fs.lstatSync(file).isFile()) throw new BuildError("metadata.json must be a regular file");
+  if (!fs.lstatSync(file).isFile())
+    throw new BuildError("metadata.json must be a regular file");
 
   const text = fs.readFileSync(file, "utf8");
   if (Buffer.byteLength(text, "utf8") > MAX_MANIFEST_BYTES) {
@@ -315,18 +308,38 @@ function readMetadata(dir, entry) {
   }
 
   let metadata;
-  try { metadata = JSON.parse(text); }
-  catch (error) { throw new BuildError("metadata.json is not valid JSON: " + error.message); }
-  if (metadata === null || typeof metadata !== "object" || Array.isArray(metadata)) {
+  try {
+    metadata = JSON.parse(text);
+  } catch (error) {
+    throw new BuildError("metadata.json is not valid JSON: " + error.message);
+  }
+  if (
+    metadata === null ||
+    typeof metadata !== "object" ||
+    Array.isArray(metadata)
+  ) {
     throw new BuildError("metadata.json must contain a JSON object");
   }
 
-  const allowed = new Set(["description", "icon", "assets", "homepage", "maintainers"]);
+  const allowed = new Set([
+    "description",
+    "icon",
+    "assets",
+    "homepage",
+    "maintainers",
+  ]);
   for (const key of Object.keys(metadata)) {
-    if (!allowed.has(key)) throw new BuildError(`metadata.json contains unsupported field "${key}"`);
+    if (!allowed.has(key))
+      throw new BuildError(`metadata.json contains unsupported field "${key}"`);
   }
-  if (typeof metadata.description !== "string" || !metadata.description.trim() || metadata.description.length > 300) {
-    throw new BuildError('metadata "description" must contain 1-300 characters');
+  if (
+    typeof metadata.description !== "string" ||
+    !metadata.description.trim() ||
+    metadata.description.length > 300
+  ) {
+    throw new BuildError(
+      'metadata "description" must contain 1-300 characters',
+    );
   }
 
   for (const key of ["icon", "homepage"]) {
@@ -336,76 +349,151 @@ function readMetadata(dir, entry) {
       throw new BuildError(`metadata "${key}" must be an HTTPS URL or null`);
     }
     let url;
-    try { url = new URL(value); } catch { throw new BuildError(`metadata "${key}" is not a valid URL`); }
+    try {
+      url = new URL(value);
+    } catch {
+      throw new BuildError(`metadata "${key}" is not a valid URL`);
+    }
     if (url.protocol !== "https:" || !url.hostname) {
       throw new BuildError(`metadata "${key}" must use HTTPS`);
     }
   }
 
-  if (metadata.maintainers !== undefined &&
-      (!Array.isArray(metadata.maintainers) ||
-       !metadata.maintainers.every((item) => typeof item === "string" && item.trim()))) {
-    throw new BuildError('metadata "maintainers" must be an array of non-empty strings');
+  if (
+    metadata.maintainers !== undefined &&
+    (!Array.isArray(metadata.maintainers) ||
+      !metadata.maintainers.every(
+        (item) => typeof item === "string" && item.trim(),
+      ))
+  ) {
+    throw new BuildError(
+      'metadata "maintainers" must be an array of non-empty strings',
+    );
   }
 
   const assets = [];
   const declaredPaths = new Set();
   let totalAssetBytes = 0;
   if (metadata.assets !== undefined) {
-    if (metadata.assets === null || typeof metadata.assets !== "object" || Array.isArray(metadata.assets)) {
+    if (
+      metadata.assets === null ||
+      typeof metadata.assets !== "object" ||
+      Array.isArray(metadata.assets)
+    ) {
       throw new BuildError('metadata "assets" must be an object');
     }
 
-    for (const [kind, assetPath] of Object.entries(metadata.assets).sort(([a], [b]) => a.localeCompare(b))) {
-      if (!/^[a-z][a-z0-9_-]{0,31}$/.test(kind)) throw new BuildError(`invalid asset kind "${kind}"`);
+    for (const [kind, assetPath] of Object.entries(metadata.assets).sort(
+      ([a], [b]) => a.localeCompare(b),
+    )) {
+      if (!/^[a-z][a-z0-9_-]{0,31}$/.test(kind))
+        throw new BuildError(`invalid asset kind "${kind}"`);
       if (typeof assetPath !== "string" || !assetPath.trim()) {
-        throw new BuildError(`metadata.assets.${kind} must be a relative file path`);
+        throw new BuildError(
+          `metadata.assets.${kind} must be a relative file path`,
+        );
       }
-      if (assetPath.startsWith("/") || assetPath.includes(String.fromCharCode(92)) || assetPath.includes(":") ||
-          assetPath.includes("\0") ||
-          assetPath.split("/").some((part) => !part || part === "." || part === ".." || !/^[A-Za-z0-9._-]+$/.test(part))) {
+      if (
+        assetPath.startsWith("/") ||
+        assetPath.includes(String.fromCharCode(92)) ||
+        assetPath.includes(":") ||
+        assetPath.includes("\0") ||
+        assetPath
+          .split("/")
+          .some(
+            (part) =>
+              !part ||
+              part === "." ||
+              part === ".." ||
+              !/^[A-Za-z0-9._-]+$/.test(part),
+          )
+      ) {
         throw new BuildError(`metadata.assets.${kind} has an unsafe path`);
       }
-      if (assetPath === "manifest.json" || assetPath === "metadata.json" || assetPath === entry) {
-        throw new BuildError(`metadata.assets.${kind} conflicts with a reserved package file`);
+      if (
+        assetPath === "manifest.json" ||
+        assetPath === "metadata.json" ||
+        assetPath === entry
+      ) {
+        throw new BuildError(
+          `metadata.assets.${kind} conflicts with a reserved package file`,
+        );
       }
-      if (declaredPaths.has(assetPath)) throw new BuildError(`asset path "${assetPath}" is declared more than once`);
+      if (declaredPaths.has(assetPath))
+        throw new BuildError(
+          `asset path "${assetPath}" is declared more than once`,
+        );
       declaredPaths.add(assetPath);
 
       const absolute = path.resolve(dir, ...assetPath.split("/"));
       const relative = path.relative(dir, absolute);
-      if (!relative || (relative === ".." || relative.startsWith(".." + path.sep)) || path.isAbsolute(relative)) {
-        throw new BuildError(`metadata.assets.${kind} resolves outside the extension directory`);
+      if (
+        !relative ||
+        relative === ".." ||
+        relative.startsWith(".." + path.sep) ||
+        path.isAbsolute(relative)
+      ) {
+        throw new BuildError(
+          `metadata.assets.${kind} resolves outside the extension directory`,
+        );
       }
 
       let current = dir;
       for (const part of assetPath.split("/")) {
         current = path.join(current, part);
         let stat;
-        try { stat = fs.lstatSync(current); }
-        catch { throw new BuildError(`metadata asset not found: ${assetPath}`); }
-        if (stat.isSymbolicLink()) throw new BuildError(`metadata asset must not use symlinks: ${assetPath}`);
+        try {
+          stat = fs.lstatSync(current);
+        } catch {
+          throw new BuildError(`metadata asset not found: ${assetPath}`);
+        }
+        if (stat.isSymbolicLink())
+          throw new BuildError(
+            `metadata asset must not use symlinks: ${assetPath}`,
+          );
         if (current !== absolute && !stat.isDirectory()) {
-          throw new BuildError(`metadata asset parent is not a directory: ${assetPath}`);
+          throw new BuildError(
+            `metadata asset parent is not a directory: ${assetPath}`,
+          );
         }
       }
 
       const stat = fs.lstatSync(absolute);
-      if (!stat.isFile()) throw new BuildError(`metadata asset is not a regular file: ${assetPath}`);
-      if (stat.size > MAX_ASSET_BYTES) throw new BuildError(`asset "${assetPath}" exceeds the 512 KiB per-asset limit`);
+      if (!stat.isFile())
+        throw new BuildError(
+          `metadata asset is not a regular file: ${assetPath}`,
+        );
+      if (stat.size > MAX_ASSET_BYTES)
+        throw new BuildError(
+          `asset "${assetPath}" exceeds the 512 KiB per-asset limit`,
+        );
 
       const extension = path.posix.extname(assetPath).toLowerCase();
       const data = fs.readFileSync(absolute);
-      const isPng = extension === ".png" && data.length >= 8 &&
-        data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-      const isWebp = extension === ".webp" && data.length >= 12 &&
-        data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP";
+      const isPng =
+        extension === ".png" &&
+        data.length >= 8 &&
+        data
+          .subarray(0, 8)
+          .equals(
+            Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+          );
+      const isWebp =
+        extension === ".webp" &&
+        data.length >= 12 &&
+        data.toString("ascii", 0, 4) === "RIFF" &&
+        data.toString("ascii", 8, 12) === "WEBP";
       if (!isPng && !isWebp) {
-        throw new BuildError(`asset "${assetPath}" must be a valid PNG or WebP file matching its extension`);
+        throw new BuildError(
+          `asset "${assetPath}" must be a valid PNG or WebP file matching its extension`,
+        );
       }
 
       totalAssetBytes += data.length;
-      if (totalAssetBytes > MAX_TOTAL_ASSETS_BYTES) throw new BuildError("extension assets exceed the 5 MiB total asset limit");
+      if (totalAssetBytes > MAX_TOTAL_ASSETS_BYTES)
+        throw new BuildError(
+          "extension assets exceed the 5 MiB total asset limit",
+        );
       assets.push({ name: assetPath, data });
     }
   }
@@ -482,8 +570,7 @@ const CRC_TABLE = (() => {
   for (let n = 0; n < 256; n++) {
     let value = n;
     for (let bit = 0; bit < 8; bit++) {
-      value =
-        value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+      value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
     }
     table[n] = value >>> 0;
   }
@@ -604,14 +691,20 @@ async function buildOne(dir, args) {
   );
 
   const manifestBuffer = Buffer.from(manifest.text, "utf8");
-  const metadataBuffer = metadata.text === null ? null : Buffer.from(metadata.text, "utf8");
+  const metadataBuffer =
+    metadata.text === null ? null : Buffer.from(metadata.text, "utf8");
   const packageFiles = [
     { name: "manifest.json", data: manifestBuffer },
     { name: manifest.entry, data: script },
-    ...(metadataBuffer ? [{ name: "metadata.json", data: metadataBuffer }] : []),
+    ...(metadataBuffer
+      ? [{ name: "metadata.json", data: metadataBuffer }]
+      : []),
     ...metadata.assets,
   ].sort((a, b) => a.name.localeCompare(b.name));
-  const totalBytes = packageFiles.reduce((sum, file) => sum + file.data.length, 0);
+  const totalBytes = packageFiles.reduce(
+    (sum, file) => sum + file.data.length,
+    0,
+  );
   if (totalBytes > MAX_TOTAL_BYTES) {
     throw new BuildError(
       `the uncompressed package is ${kib(totalBytes)}; Rust Core allows at most 16 MiB total`,
@@ -630,10 +723,7 @@ async function buildOne(dir, args) {
 
   const outputFolder = path.join(args.out, manifest.id);
   const outputEntry = path.join(outputFolder, ...manifest.entry.split("/"));
-  const zipPath = path.join(
-    args.out,
-    `${manifest.id}-${manifest.version}.zip`,
-  );
+  const zipPath = path.join(args.out, `${manifest.id}-${manifest.version}.zip`);
 
   fs.mkdirSync(path.dirname(outputEntry), { recursive: true });
   fs.mkdirSync(args.out, { recursive: true });
@@ -641,7 +731,8 @@ async function buildOne(dir, args) {
   fs.mkdirSync(path.dirname(outputEntry), { recursive: true });
   fs.writeFileSync(path.join(outputFolder, "manifest.json"), manifest.text);
   fs.writeFileSync(outputEntry, script);
-  if (metadataBuffer) fs.writeFileSync(path.join(outputFolder, "metadata.json"), metadataBuffer);
+  if (metadataBuffer)
+    fs.writeFileSync(path.join(outputFolder, "metadata.json"), metadataBuffer);
   for (const asset of metadata.assets) {
     const outputAsset = path.join(outputFolder, ...asset.name.split("/"));
     fs.mkdirSync(path.dirname(outputAsset), { recursive: true });
