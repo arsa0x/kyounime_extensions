@@ -106,8 +106,8 @@ function absoluteUrl(value) {
 function parseSummary(item) {
   const id = asString(item?.id);
   const title = asString(item?.title);
-  const poster = absoluteUrl(item?.image_poster);
-  const banner = absoluteUrl(item?.image_cover);
+  const poster = normalizeImageUrl(item?.image_poster);
+  const banner = normalizeImageUrl(item?.image_cover);
 
   if (!id || !title) return undefined;
 
@@ -137,6 +137,22 @@ function parseEpisode(item) {
     number: Number.isFinite(number) ? number : undefined,
     date: asString(item?.key_time) || undefined,
   };
+}
+
+/**
+ * Normalize image URLs returned by Animein's API.
+ * @param {unknown} value
+ */
+function normalizeImageUrl(value) {
+  const resolved = absoluteUrl(value);
+  if (!resolved) return undefined;
+
+  const normalized = resolved.replace(
+    /^https:\/\/xyz-api\.animein\.net(?=\/|$)/i,
+    "https://alpha-api.animein.net",
+  );
+
+  return normalizeUrlPath(normalized);
 }
 
 /** @param {any} item */
@@ -250,8 +266,8 @@ export default /** @type {import("@extension").Extension} */ ({
     return {
       id: asString(anime.id),
       title: asString(anime.title) || asString(id),
-      poster: absoluteUrl(anime.image_poster),
-      banner: absoluteUrl(anime.image_cover),
+      poster: normalizeImageUrl(anime.image_poster),
+      banner: normalizeImageUrl(anime.image_cover),
       description: asString(anime.synopsis) || undefined,
       status: asString(anime.status) || undefined,
       genres: parseGenres(anime),
