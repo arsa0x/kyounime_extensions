@@ -70,6 +70,24 @@
       "sha256": "8f3adf295816912c42065a525500741e3cdc8897348b4098f6563f45eafafc25"
     },
     {
+      "id": "animein",
+      "name": "Animein",
+      "version": "1.1.0",
+      "api_version": 1,
+      "content_types": [
+        "anime"
+      ],
+      "capabilities": [
+        "ongoing",
+        "trending",
+        "search",
+        "details",
+        "media",
+        "upcoming"
+      ],
+      "sha256": "64d4681e059ce5e124f0e9480a2b630b4a94f8f40b655cd3fcb77ec1ba2fc6e6"
+    },
+    {
       "id": "komiku",
       "name": "Komiku",
       "version": "1.0.0",
@@ -118,6 +136,23 @@
         "media"
       ],
       "sha256": "df95ec808e327382e8ca5d29dfb0cd67448afbf2301f00ef179141c44a5ae3b0"
+    },
+    {
+      "id": "otakudesu",
+      "name": "Otakudesu",
+      "version": "1.1.0",
+      "api_version": 1,
+      "content_types": [
+        "anime"
+      ],
+      "capabilities": [
+        "ongoing",
+        "complete",
+        "search",
+        "details",
+        "media"
+      ],
+      "sha256": "805e5872b1f92ed09c7fc4bb641cdf79419c0e66be77335f788c78a3277487c4"
     }
   ]
 }

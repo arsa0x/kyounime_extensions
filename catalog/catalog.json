@@ -4,7 +4,7 @@
     {
       "id": "animein",
       "name": "Animein",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "description": "Anime streaming provider powered by the Animein API.",
       "api_version": 1,
       "content_types": [
@@ -15,11 +15,12 @@
         "trending",
         "search",
         "details",
-        "media"
+        "media",
+        "upcoming"
       ],
       "assets": {
         "icon": {
-          "url": "https://raw.githubusercontent.com/arsa0x/kyounime_extensions/animein-v1.0.3/extensions/animein/assets/icon.png",
+          "url": "https://raw.githubusercontent.com/arsa0x/kyounime_extensions/animein-v1.1.0/extensions/animein/assets/icon.png",
           "format": "png"
         }
       },
@@ -28,8 +29,8 @@
         "azlkh"
       ],
       "package": {
-        "url": "https://github.com/arsa0x/kyounime_extensions/releases/download/animein-v1.0.3/animein-1.0.3.zip",
-        "sha256": "8f3adf295816912c42065a525500741e3cdc8897348b4098f6563f45eafafc25"
+        "url": "https://github.com/arsa0x/kyounime_extensions/releases/download/animein-v1.1.0/animein-1.1.0.zip",
+        "sha256": "64d4681e059ce5e124f0e9480a2b630b4a94f8f40b655cd3fcb77ec1ba2fc6e6"
       }
     },
     {
@@ -66,7 +67,7 @@
     {
       "id": "otakudesu",
       "name": "Otakudesu",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "Anime streaming provider for Otakudesu.",
       "api_version": 1,
       "content_types": [
@@ -74,13 +75,14 @@
       ],
       "capabilities": [
         "ongoing",
+        "complete",
         "search",
         "details",
         "media"
       ],
       "assets": {
         "icon": {
-          "url": "https://raw.githubusercontent.com/arsa0x/kyounime_extensions/otakudesu-v1.0.0/extensions/otakudesu/assets/icon.png",
+          "url": "https://raw.githubusercontent.com/arsa0x/kyounime_extensions/otakudesu-v1.1.0/extensions/otakudesu/assets/icon.png",
           "format": "png"
         }
       },
@@ -89,8 +91,8 @@
         "arsa0x"
       ],
       "package": {
-        "url": "https://github.com/arsa0x/kyounime_extensions/releases/download/otakudesu-v1.0.0/otakudesu-1.0.0.zip",
-        "sha256": "df95ec808e327382e8ca5d29dfb0cd67448afbf2301f00ef179141c44a5ae3b0"
+        "url": "https://github.com/arsa0x/kyounime_extensions/releases/download/otakudesu-v1.1.0/otakudesu-1.1.0.zip",
+        "sha256": "805e5872b1f92ed09c7fc4bb641cdf79419c0e66be77335f788c78a3277487c4"
       }
     }
   ]
