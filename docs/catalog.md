@@ -124,3 +124,23 @@ npm run check
 ```
 
 The generator requires no additional npm dependency. The committed catalog is deterministic, so CI can detect stale generated output by comparing exact file contents.
+
+
+## Local publishing (without GitHub Actions)
+
+When GitHub Actions minutes are unavailable, use the local publisher from a clean, up-to-date `main` checkout. It requires Node.js/npm, Git, and the GitHub CLI (`gh`) authenticated for this repository.
+
+```sh
+npm ci
+npm run release -- --all
+```
+
+To publish only one extension:
+
+```sh
+npm run release -- otakudesu
+```
+
+The publisher runs the repository checks, builds every selected ZIP before publishing any of them, creates or verifies the corresponding immutable GitHub Releases, then appends the release snapshots and regenerates the catalog. It commits and pushes the catalog update to `main` once after the complete batch. If a previous run stopped partway through publishing, rerun the same command: already-created releases are accepted only when their ZIP and checksum assets exactly match the locally rebuilt package.
+
+The command intentionally refuses to run unless the current branch is `main`, the working tree is clean, and local `main` exactly matches `origin/main`. It does not create or push source tags; the GitHub Release command creates a tag from the verified current `main` commit.
