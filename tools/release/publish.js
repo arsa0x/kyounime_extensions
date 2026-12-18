@@ -91,7 +91,8 @@ function buildAll(selected) {
     const zip = path.join(DIST, `${item.id}-${item.version}.zip`);
     if (!fs.existsSync(zip)) fail(`${item.id}: builder did not produce ${path.relative(ROOT, zip)}`);
     const digest = sha256(zip);
-    const sums = path.join(DIST, `${item.id}-SHA256SUMS`);
+    const sums = path.join(DIST, "release-assets", item.id, "SHA256SUMS");
+    fs.mkdirSync(path.dirname(sums), { recursive: true });
     fs.writeFileSync(sums, `${digest}  ${path.basename(zip)}\n`);
     const record = path.join(DIST, `${item.id}-release-record.json`);
     run("node", ["tools/release/record.js", "create", `extensions/${item.id}`, digest, record]);
