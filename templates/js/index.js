@@ -7,7 +7,7 @@
 // in manifest.json) and `Document` (HTML parsing with CSS selectors).
 // Their types are in types/ (your editor picks them up through jsconfig.json).
 //
-// This template returns sample data so `kyounime run .` works right away.
+// This template returns sample data so `kyx run .` works right away.
 // Replace the bodies with real scraping, for example:
 //
 //   const http = new Http("https://example.com");   // add the origin to the manifest
