@@ -136,15 +136,17 @@ When GitHub Actions minutes are unavailable, use the local publisher from a clea
 
 ```sh
 npm ci
+npm run release -- --all --dry-run
 npm run release -- --all
 ```
 
 To publish only one extension:
 
 ```sh
+npm run release -- otakudesu --dry-run
 npm run release -- otakudesu
 ```
 
-The publisher runs the repository checks, builds every selected ZIP before publishing any of them, creates or verifies the corresponding immutable GitHub Releases, then appends the release snapshots and regenerates the catalog. It commits and pushes the catalog update to `main` once after the complete batch. If a previous run stopped partway through publishing, rerun the same command: already-created releases are accepted only when their ZIP and checksum assets exactly match the locally rebuilt package.
+Use `--dry-run` first to run checks and build packages without creating releases or changing the catalog. The normal publisher runs the repository checks, builds every selected ZIP before publishing any of them, creates or verifies the corresponding immutable GitHub Releases, then appends the release snapshots and regenerates the catalog. It commits and pushes the catalog update to `main` once after the complete batch. If a previous run stopped partway through publishing, rerun the same command: already-created releases are accepted only when their ZIP and checksum assets exactly match the locally rebuilt package.
 
 The command intentionally refuses to run unless the current branch is `main`, the working tree is clean, and local `main` exactly matches `origin/main`. It does not create or push source tags; the GitHub Release command creates a tag from the verified current `main` commit.
