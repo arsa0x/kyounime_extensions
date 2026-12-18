@@ -70,7 +70,8 @@ Minimal example:
   "content_types": ["anime"],
   "capabilities": ["search"],
   "entry": "index.js",
-  "allowed_origins": ["https://example.com"]
+  "allowed_origins": ["https://example.com"],
+  "image_headers": []
 }
 ```
 
@@ -86,6 +87,7 @@ Fields:
 | `capabilities` | Operations implemented by the provider. |
 | `entry` | Optional safe relative script path. Defaults to `index.js`. |
 | `allowed_origins` | Optional list of HTTP(S) origins the extension is allowed to contact. |
+| `image_headers` | Optional host-scoped HTTP headers used when loading extension images. Defaults to an empty list. |
 
 Supported manifest capabilities:
 
@@ -94,10 +96,16 @@ Supported manifest capabilities:
 - `search`
 - `details`
 - `media`
+- `genres`
+- `genre_search`
+- `upcoming`
+- `complete`
 
 Only declare capabilities that the extension implements and exports. When adding an operation, update both the manifest and the default-export object. The Rust Core remains authoritative and may reject packages that do not match its current contract.
 
 An origin must contain only the scheme, host, and optional port, for example `https://example.com`. Do not include a path, query, fragment, username, or password. Network requests are restricted by the host; declaring an origin does not bypass that policy.
+
+`image_headers` is an array of rules with `hosts` and `headers`. Hosts may be exact hostnames or subdomain patterns such as `*.cdn.example.com`; wildcards do not match the apex domain. Header names and values must be valid HTTP headers. Connection/framing headers such as `Host` and `Content-Length` are forbidden. These headers apply only to image loading and do not grant network access to those hosts.
 
 ## 5. Entry point
 

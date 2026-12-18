@@ -36,6 +36,8 @@ const CAPABILITIES = new Set([
   "trending",
   "upcoming",
   "search",
+  "genres",
+  "genre_search",
   "details",
   "media",
 ]);
@@ -179,6 +181,101 @@ function validateEntry(entry) {
   return entry;
 }
 
+const FORBIDDEN_IMAGE_HEADERS = new Set([
+  "connection",
+  "content-length",
+  "expect",
+  "host",
+  "keep-alive",
+  "proxy-authorization",
+  "proxy-connection",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+]);
+
+function validateImageHeaders(value) {
+  if (value === undefined) return;
+  if (!Array.isArray(value)) {
+    throw new BuildError('manifest "image_headers" must be an array');
+  }
+
+  for (const [index, rule] of value.entries()) {
+    if (
+      rule === null ||
+      typeof rule !== "object" ||
+      Array.isArray(rule) ||
+      !Array.isArray(rule.hosts) ||
+      rule.hosts.length === 0 ||
+      rule.headers === null ||
+      typeof rule.headers !== "object" ||
+      Array.isArray(rule.headers)
+    ) {
+      throw new BuildError(`manifest "image_headers[${index}]" must contain non-empty hosts and a headers object`);
+    }
+
+    for (const pattern of rule.hosts) {
+      if (typeof pattern !== "string" || !pattern) {
+        throw new BuildError(`manifest "image_headers[${index}].hosts" must contain non-empty host patterns`);
+      }
+
+      const wildcard = pattern.startsWith("*.");
+      const host = (wildcard ? pattern.slice(2) : pattern).toLowerCase();
+      if (
+        host.includes("*") ||
+        host.startsWith(".") ||
+        host.endsWith(".")
+      ) {
+        throw new BuildError(`invalid image header host pattern "${pattern}"`);
+      }
+
+      let url;
+      try {
+        url = new URL(`https://${host}/`);
+      } catch {
+        throw new BuildError(`invalid image header host pattern "${pattern}"`);
+      }
+      if (
+        url.hostname !== host ||
+        url.port ||
+        url.username ||
+        url.password ||
+        url.pathname !== "/" ||
+        url.search ||
+        url.hash ||
+        (wildcard && (!host.includes(".") || /^[0-9.]+$/.test(host)))
+      ) {
+        throw new BuildError(`invalid image header host pattern "${pattern}"`);
+      }
+    }
+
+    const seen = new Set();
+    for (const [name, headerValue] of Object.entries(rule.headers)) {
+      if (
+        typeof name !== "string" ||
+        !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)
+      ) {
+        throw new BuildError(`invalid image header name "${name}"`);
+      }
+      const normalized = name.toLowerCase();
+      if (seen.has(normalized)) {
+        throw new BuildError(`duplicate image header name "${name}"`);
+      }
+      seen.add(normalized);
+      if (FORBIDDEN_IMAGE_HEADERS.has(normalized)) {
+        throw new BuildError(`image header "${name}" is not allowed`);
+      }
+      if (
+        typeof headerValue !== "string" ||
+        [...headerValue].some((character) => { const code = character.charCodeAt(0); return code !== 9 && (code < 32 || code > 126) && (code < 128 || code > 255); })
+      ) {
+        throw new BuildError(`invalid value for image header "${name}"`);
+      }
+    }
+  }
+}
+
 function readManifest(dir) {
   const file = path.join(dir, "manifest.json");
   if (!fs.existsSync(file)) {
@@ -280,6 +377,7 @@ function readManifest(dir) {
     );
   }
   const origins = allowedOrigins.map(normalizeOrigin);
+  validateImageHeaders(manifest.image_headers);
 
   return {
     id,
