@@ -4,6 +4,13 @@ on:
   push:
     tags:
       - "*-v*"
+  workflow_dispatch:
+    inputs:
+      extension_id:
+        description: Extension ID to release, or "all" to release every extension
+        required: true
+        default: all
+        type: string
 
 permissions:
   contents: write
@@ -13,13 +20,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  select:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
     steps:
-      - name: Check out tagged source
+      - name: Check out repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -33,24 +40,91 @@ jobs:
       - name: Validate repository
         run: npm run check
 
-      - name: Build and prepare release metadata
-        id: package
-        shell: bash
+      - name: Select extensions
+        id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_EXTENSION_ID: ${{ inputs.extension_id }}
         run: |
           set -euo pipefail
 
-          TAG="${GITHUB_REF_NAME}"
-          if [[ "$TAG" =~ ^([a-z0-9][a-z0-9._-]*)-v((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))$ ]]; then
-            EXTENSION_ID="${BASH_REMATCH[1]}"
-            VERSION="${BASH_REMATCH[2]}"
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            if [[ "$REF_NAME" =~ ^([a-z0-9][a-z0-9._-]*)-v(0|[1-9][0-9]*\.(0|[1-9][0-9]*\.(0|[1-9][0-9]*))$ ]]; then
+              EXTENSION_ID="${BASH_REMATCH[1]}"
+            else
+              echo "::error::Invalid release tag: $REF_NAME"
+              exit 1
+            fi
+            node -e 'const fs=require("node:fs");const id=process.argv[1];if(!fs.existsSync(`extensions/${id}/manifest.json`))process.exit(1)' "$EXTENSION_ID" || {
+              echo "::error::Unknown extension: $EXTENSION_ID"
+              exit 1
+            }
+            MATRIX="$(node -e 'process.stdout.write(JSON.stringify({extension:[process.argv[1]]}))' "$EXTENSION_ID")"
+          elif [[ "$INPUT_EXTENSION_ID" == "all" ]]; then
+            MATRIX="$(node --input-type=module -e '
+              import fs from "node:fs";
+              const extensions = fs.readdirSync("extensions", { withFileTypes: true })
+                .filter((entry) => entry.isDirectory() && fs.existsSync(`extensions/${entry.name}/manifest.json`))
+                .map((entry) => entry.name).sort();
+              if (!extensions.length) throw new Error("No extensions found");
+              process.stdout.write(JSON.stringify({ extension: extensions }));
+            ')"
           else
-            echo "::error::Invalid release tag: $TAG (expected <extension-id>-v<major>.<minor>.<patch>)"
+            EXTENSION_ID="$INPUT_EXTENSION_ID"
+            node -e 'const fs=require("node:fs");const id=process.argv[1];if(!/^[a-z0-9][a-z0-9._-]*$/.test(id)||!fs.existsSync(`extensions/${id}/manifest.json`))process.exit(1)' "$EXTENSION_ID" || {
+              echo "::error::Unknown or invalid extension ID: $EXTENSION_ID"
+              exit 1
+            }
+            MATRIX="$(node -e 'process.stdout.write(JSON.stringify({extension:[process.argv[1]]}))' "$EXTENSION_ID")"
+          fi
+
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "Selected extensions: $MATRIX"
+
+  publish:
+    needs: select
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    steps:
+      - name: Check out selected source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build extension package
+        id: package
+        env:
+          EXTENSION_ID: ${{ matrix.extension }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          EXTENSION_DIR="extensions/$EXTENSION_ID"
+          VERSION="$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).version' "$EXTENSION_DIR/manifest.json")"
+          MANIFEST_ID="$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).id' "$EXTENSION_DIR/manifest.json")"
+          if [[ "$MANIFEST_ID" != "$EXTENSION_ID" ]]; then
+            echo "::error::Directory and manifest IDs do not match"
+            exit 1
+          fi
+          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Manifest version must be stable MAJOR.MINOR.PATCH SemVer"
             exit 1
           fi
 
-          EXTENSION_DIR="extensions/$EXTENSION_ID"
-          if [[ ! -d "$EXTENSION_DIR" ]]; then
-            echo "::error::Unknown extension: $EXTENSION_ID"
+          TAG="$EXTENSION_ID-v$VERSION"
+          if [[ "$EVENT_NAME" == "push" && "$REF_NAME" != "$TAG" ]]; then
+            echo "::error::Tag $REF_NAME does not match $EXTENSION_ID manifest version ($TAG)"
             exit 1
           fi
 
@@ -63,41 +137,84 @@ jobs:
 
           SHA256="$(sha256sum "$ZIP" | cut -d ' ' -f 1)"
           (cd dist && sha256sum "$EXTENSION_ID-$VERSION.zip" > SHA256SUMS)
-          node tools/release/record.js create "$EXTENSION_DIR" "$SHA256" dist/release-record.json
+          mkdir -p dist/release-records
+          node tools/release/record.js create "$EXTENSION_DIR" "$SHA256" "dist/release-records/$EXTENSION_ID.json"
 
           echo "extension_id=$EXTENSION_ID" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
 
       - name: Publish immutable GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.package.outputs.tag }}
+          EXTENSION_ID: ${{ steps.package.outputs.extension_id }}
+          VERSION: ${{ steps.package.outputs.version }}
+          ZIP: ${{ steps.package.outputs.zip }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            "${{ steps.package.outputs.zip }}" \
-            dist/SHA256SUMS \
-            --title "${{ steps.package.outputs.extension_id }} v${{ steps.package.outputs.version }}" \
+          gh release create "$TAG" "$ZIP" dist/SHA256SUMS \
+            --title "$EXTENSION_ID v$VERSION" \
             --generate-notes
 
-      - name: Update catalog on main
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Upload release record
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-record-${{ matrix.extension }}
+          path: dist/release-records/${{ matrix.extension }}.json
+          if-no-files-found: error
+          retention-days: 1
+
+  update-catalog:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download release records
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-record-*
+          path: release-records
+          merge-multiple: true
+
+      - name: Update catalog once
         run: |
           set -euo pipefail
 
-          git fetch origin main
-          git checkout -B main origin/main
-          node tools/release/record.js append dist/release-record.json
+          shopt -s nullglob
+          RECORDS=(release-records/*.json)
+          if [[ ${#RECORDS[@]} -eq 0 ]]; then
+            echo "::error::No release records were downloaded"
+            exit 1
+          fi
+
+          for RECORD in "${RECORDS[@]}"; do
+            node tools/release/record.js append "$RECORD"
+          done
           npm run catalog:generate
           npm run catalog:check
 
           if git diff --quiet -- catalog/releases.json catalog/catalog.json; then
-            echo "Catalog already contains this release."
+            echo "Catalog already contains all selected releases."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add catalog/releases.json catalog/catalog.json
-          git commit -m "chore(catalog): publish ${{ steps.package.outputs.extension_id }} v${{ steps.package.outputs.version }}"
+          git commit -m "chore(catalog): publish extension release batch"
           git push origin main
