@@ -187,7 +187,7 @@ function main() {
   const selected = uniqueIds.map(validateManifest);
   const packages = buildAll(selected);
   if (dryRun) {
-    console.log("\\nDry run complete. Packages built; no GitHub Releases or catalog changes were published:");
+    console.log("\nDry run complete. Packages built; no GitHub Releases or catalog changes were published:");
     for (const item of packages) console.log(`- ${item.tag} (${path.basename(item.zip)}, SHA-256 ${item.digest})`);
     return;
   }
