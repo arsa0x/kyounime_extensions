@@ -31,7 +31,7 @@ The repository currently:
 
 ### 3. Catalog generation and releases
 
-- [x] Build extension packages individually from a matching version tag.
+- [x] Build extension packages individually from a matching version tag.\n- [x] Support manual single-extension and all-extension batch publishing while keeping per-extension tags and releases.
 - [x] Publish immutable ZIP assets and SHA-256 checksums as GitHub Releases.
 - [x] Append published manifest snapshots only after release assets exist.
 - [x] Regenerate and validate the catalog automatically after publishing.
