@@ -71,6 +71,7 @@ GitHub Actions can publish releases automatically when available. If the private
 
 ```sh
 npm ci
+npm run release -- --all --dry-run
 npm run release -- --all
 ```
 
