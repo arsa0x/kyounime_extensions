@@ -65,6 +65,18 @@ Read the [Extension Authoring Guide](docs/extension-authoring.md) before publish
 
 The [Repository Roadmap](docs/repository-roadmap.md) describes the planned catalog metadata and release workflow.
 
+## Publishing releases
+
+GitHub Actions can publish releases automatically when available. If the private repository's Actions quota is exhausted, use the local publisher instead:
+
+```sh
+npm ci
+npm run release -- --all --dry-run
+npm run release -- --all
+```
+
+To publish one extension, pass its ID instead of `--all`. The local publisher requires GitHub CLI (`gh auth login`) and a clean, up-to-date `main` checkout. See [Catalog and release publishing](docs/catalog.md#local-publishing-without-github-actions) for details.
+
 ## Important
 
 - The manifest entry must be a safe relative path ending in `.js` or `.mjs`.

@@ -100,7 +100,11 @@ The catalog is intentionally empty until at least one extension has a published 
 
 ## Publishing a release
 
-The release workflow supports two entry points:\n\n- Push a tag that follows `<extension-id>-v<major>.<minor>.<patch>` (for example, `otakudesu-v1.0.1`) to publish one extension from that tagged commit.\n- Run **Publish extension release** manually with `extension_id=all` to publish every extension at the version currently declared in its manifest, or provide one extension ID to publish only that extension.\n\nThe workflow validates the repository, builds selected extensions in parallel, and creates a separate immutable GitHub Release for each extension with its ZIP and `SHA256SUMS`. Only after all selected releases succeed does a single catalog job append their immutable snapshots to `catalog/releases.json` on `main` and regenerate `catalog/catalog.json`. A failed extension therefore prevents the batch catalog update; already-created GitHub Releases remain immutable and can be picked up by a later workflow run.
+The release workflow supports two entry points:
+
+- Push a tag that follows `<extension-id>-v<major>.<minor>.<patch>` (for example, `otakudesu-v1.0.1`) to publish one extension from that tagged commit.\n- Run **Publish extension release** manually with `extension_id=all` to publish every extension at the version currently declared in its manifest, or provide one extension ID to publish only that extension.
+
+The workflow validates the repository, builds selected extensions in parallel, and creates a separate immutable GitHub Release for each extension with its ZIP and `SHA256SUMS`. Only after all selected releases succeed does a single catalog job append their immutable snapshots to `catalog/releases.json` on `main` and regenerate `catalog/catalog.json`. A failed extension therefore prevents the batch catalog update; already-created GitHub Releases remain immutable and can be picked up by a later workflow run.
 
 To publish an extension:
 
@@ -124,3 +128,25 @@ npm run check
 ```
 
 The generator requires no additional npm dependency. The committed catalog is deterministic, so CI can detect stale generated output by comparing exact file contents.
+
+
+## Local publishing (without GitHub Actions)
+
+When GitHub Actions minutes are unavailable, use the local publisher from a clean, up-to-date `main` checkout. It requires Node.js/npm, Git, and the GitHub CLI (`gh`) authenticated for this repository.
+
+```sh
+npm ci
+npm run release -- --all --dry-run
+npm run release -- --all
+```
+
+To publish only one extension:
+
+```sh
+npm run release -- otakudesu --dry-run
+npm run release -- otakudesu
+```
+
+Use `--dry-run` first to run checks and build packages without creating releases or changing the catalog. The normal publisher runs the repository checks, builds every selected ZIP before publishing any of them, creates or verifies the corresponding immutable GitHub Releases, then appends the release snapshots and regenerates the catalog. It commits and pushes the catalog update to `main` once after the complete batch. If a previous run stopped partway through publishing, rerun the same command: already-created releases are accepted only when their ZIP and checksum assets exactly match the locally rebuilt package.
+
+The command intentionally refuses to run unless the current branch is `main`, the working tree is clean, and local `main` exactly matches `origin/main`. It does not create or push source tags; the GitHub Release command creates a tag from the verified current `main` commit.
