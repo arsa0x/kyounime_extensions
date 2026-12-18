@@ -15,15 +15,16 @@ function fail(message) {
 }
 
 function run(command, args, options = {}) {
+  const { capture = false, allowFailure = false, ...spawnOptions } = options;
   const result = spawnSync(command, args, {
     cwd: ROOT,
     encoding: "utf8",
-    stdio: options.capture ? ["ignore", "pipe", "pipe"] : "inherit",
-    ...options,
+    stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit",
+    ...spawnOptions,
   });
   if (result.error) fail(result.error.message);
   if (result.status !== 0) {
-    if (options.allowFailure) return result;
+    if (allowFailure) return result;
     fail(`${command} ${args.join(" ")} failed`);
   }
   return result;
