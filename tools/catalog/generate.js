@@ -106,7 +106,7 @@ function validateRelease(release, knownIds) {
     new Set(release.content_types).size === release.content_types.length,
     `${release.id}@${release.version}: invalid content_types`);
   assert(Array.isArray(release.capabilities) && release.capabilities.length > 0 &&
-    release.capabilities.every((value) => ["ongoing", "trending", "search", "details", "media"].includes(value)) &&
+    release.capabilities.every((value) => ["ongoing", "complete", "trending", "upcoming", "search", "genres", "genre_search", "details", "media"].includes(value)) &&
     new Set(release.capabilities).size === release.capabilities.length,
     `${release.id}@${release.version}: invalid capabilities`);
   assert(typeof release.sha256 === "string" && /^[a-f0-9]{64}$/.test(release.sha256),
