@@ -122,10 +122,24 @@ function verifyExistingRelease(item, tempDir) {
   console.log(`Already published and verified: ${item.tag}`);
 }
 
+function ensureTagMatchesMain(item) {
+  const refs = run("git", ["ls-remote", "origin", `refs/tags/${item.tag}`, `refs/tags/${item.tag}^{}`], { capture: true }).stdout
+    .trim().split("\\n").filter(Boolean);
+  if (refs.length === 0) return;
+  const peeled = refs.find((line) => line.endsWith(`refs/tags/${item.tag}^{}`));
+  const target = peeled ?? refs[0];
+  const tagCommit = target.split(/\\s+/)[0];
+  const head = output("git", ["rev-parse", "HEAD"]);
+  if (tagCommit !== head) {
+    fail(`${item.tag} already points to a different commit; refusing to publish packages built from another revision`);
+  }
+}
+
 function publishAll(packages) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "kyounime-release-"));
   try {
     for (const item of packages) {
+      ensureTagMatchesMain(item);
       if (releaseExists(item.tag)) {
         verifyExistingRelease(item, tempDir);
       } else {
