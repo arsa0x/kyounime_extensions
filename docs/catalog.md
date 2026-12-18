@@ -132,7 +132,7 @@ The generator requires no additional npm dependency. The committed catalog is de
 
 ## Local publishing (without GitHub Actions)
 
-When GitHub Actions minutes are unavailable, use the local publisher from a clean, up-to-date `main` checkout. It requires Node.js/npm, Git, and the GitHub CLI (`gh`) authenticated for this repository.
+When GitHub Actions minutes are unavailable, use the local publisher from a clean, up-to-date `main` checkout. It requires Node.js/npm and Git. Publishing requires the GitHub CLI (`gh`) authenticated for this repository; `--dry-run` only builds packages and does not require `gh`.
 
 ```sh
 npm ci
@@ -149,4 +149,4 @@ npm run release -- otakudesu
 
 Use `--dry-run` first to run checks and build packages without creating releases or changing the catalog. The normal publisher runs the repository checks, builds every selected ZIP before publishing any of them, creates or verifies the corresponding immutable GitHub Releases, then appends the release snapshots and regenerates the catalog. It commits and pushes the catalog update to `main` once after the complete batch. If a previous run stopped partway through publishing, rerun the same command: already-created releases are accepted only when their ZIP and checksum assets exactly match the locally rebuilt package.
 
-The command intentionally refuses to run unless the current branch is `main`, the working tree is clean, and local `main` exactly matches `origin/main`. It does not create or push source tags; the GitHub Release command creates a tag from the verified current `main` commit.
+The command intentionally refuses to run unless the current branch is `main`, the working tree is clean, and local `main` exactly matches `origin/main`. It does not create or push source tags; the GitHub Release command creates a tag from the verified current `main` commit. When rerunning a partially completed batch, an existing release is accepted only if its ZIP and `SHA256SUMS` exactly match the locally rebuilt files; its original tag may point to an older commit. If the release does not exist but its tag already exists, that tag must still point to the current `main` commit.
