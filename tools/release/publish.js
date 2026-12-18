@@ -47,16 +47,21 @@ function sha256(file) {
 }
 
 function selectExtensions(args) {
-  if (args.length === 1 && args[0] === "--all") {
-    return fs.readdirSync(path.join(ROOT, "extensions"), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() &&
-        fs.existsSync(path.join(ROOT, "extensions", entry.name, "manifest.json")))
-      .map((entry) => entry.name).sort();
+  const dryRun = args.includes("--dry-run");
+  const selectors = args.filter((arg) => arg !== "--dry-run");
+  if (selectors.length === 1 && selectors[0] === "--all") {
+    return {
+      dryRun,
+      ids: fs.readdirSync(path.join(ROOT, "extensions"), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() &&
+          fs.existsSync(path.join(ROOT, "extensions", entry.name, "manifest.json")))
+        .map((entry) => entry.name).sort(),
+    };
   }
-  if (args.length !== 1 || args[0].startsWith("-")) {
-    fail("usage: npm run release -- --all | <extension-id>");
+  if (selectors.length !== 1 || selectors[0].startsWith("-")) {
+    fail("usage: npm run release -- --all [--dry-run] | <extension-id> [--dry-run]");
   }
-  return args;
+  return { dryRun, ids: selectors };
 }
 
 function validateManifest(id) {
@@ -172,7 +177,7 @@ function updateCatalog(packages) {
 }
 
 function main() {
-  const selectedIds = selectExtensions(process.argv.slice(2));
+  const { ids: selectedIds, dryRun } = selectExtensions(process.argv.slice(2));
   if (selectedIds.length === 0) fail("no extensions found");
   const uniqueIds = [...new Set(selectedIds)];
   if (uniqueIds.length !== selectedIds.length) fail("duplicate extension IDs were selected");
@@ -181,6 +186,11 @@ function main() {
   run("npm", ["run", "check"]);
   const selected = uniqueIds.map(validateManifest);
   const packages = buildAll(selected);
+  if (dryRun) {
+    console.log("\\nDry run complete. Packages built; no GitHub Releases or catalog changes were published:");
+    for (const item of packages) console.log(`- ${item.tag} (${path.basename(item.zip)}, SHA-256 ${item.digest})`);
+    return;
+  }
   publishAll(packages);
   updateCatalog(packages);
   console.log(`\nPublished ${packages.length} extension release(s) and synchronized the catalog.`);
