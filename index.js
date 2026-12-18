@@ -60,6 +60,7 @@ function parseArgs(argv) {
     out: path.join(ROOT, "dist"),
     minify: false,
     check: false,
+    all: false,
     help: false,
   };
 
@@ -69,6 +70,7 @@ function parseArgs(argv) {
     if (arg === "-h" || arg === "--help") args.help = true;
     else if (arg === "--minify") args.minify = true;
     else if (arg === "--check") args.check = true;
+    else if (arg === "--all") args.all = true;
     else if (arg === "--out") {
       if (!argv[i + 1] || argv[i + 1].startsWith("-")) {
         throw new BuildError("--out needs a directory");
@@ -95,6 +97,7 @@ Options:
   --out <dir>   Output directory (default: dist)
   --minify      Minify the bundled script
   --check       Validate and bundle without writing output
+  --all         Build every extension under extensions/
   -h, --help    Show this help
 
 The source may be JavaScript or TypeScript. manifest.json determines the
@@ -871,7 +874,13 @@ async function main() {
     return;
   }
 
-  const dirs = args.dirs.length ? args.dirs : discover();
+  if (args.all && args.dirs.length > 0) {
+    console.error("error: --all cannot be combined with extension directories");
+    process.exitCode = 2;
+    return;
+  }
+
+  const dirs = args.all || args.dirs.length === 0 ? discover() : args.dirs;
   if (dirs.length === 0) {
     console.error(
       "error: no extensions found. Pass a folder, for example: node index.js extensions/otakudesu",
