@@ -6,5 +6,6 @@
   "content_types": ["anime"],
   "capabilities": ["search"],
   "entry": "index.js",
-  "allowed_origins": ["https://example.com"]
+  "allowed_origins": ["https://example.com"],
+  "image_headers": []
 }
