@@ -268,7 +268,7 @@ function validateImageHeaders(value) {
       }
       if (
         typeof headerValue !== "string" ||
-        !/^[\\t\\x20-\\x7e\\x80-\\xff]*$/.test(headerValue)
+        [...headerValue].some((character) => { const code = character.charCodeAt(0); return code !== 9 && (code < 32 || code > 126) && (code < 128 || code > 255); })
       ) {
         throw new BuildError(`invalid value for image header "${name}"`);
       }
