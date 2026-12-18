@@ -100,7 +100,7 @@ The catalog is intentionally empty until at least one extension has a published 
 
 ## Publishing a release
 
-The release workflow is triggered by pushing a tag that follows `<extension-id>-v<major>.<minor>.<patch>` (for example, `otakudesu-v1.0.1`). It checks out the tagged commit, runs the repository checks, builds the ZIP from that exact source, calculates its SHA-256, and creates a GitHub Release containing the ZIP and `SHA256SUMS`. It then appends the immutable release snapshot to `catalog/releases.json` on `main` and regenerates `catalog/catalog.json`.
+The release workflow supports two entry points:\n\n- Push a tag that follows `<extension-id>-v<major>.<minor>.<patch>` (for example, `otakudesu-v1.0.1`) to publish one extension from that tagged commit.\n- Run **Publish extension release** manually with `extension_id=all` to publish every extension at the version currently declared in its manifest, or provide one extension ID to publish only that extension.\n\nThe workflow validates the repository, builds selected extensions in parallel, and creates a separate immutable GitHub Release for each extension with its ZIP and `SHA256SUMS`. Only after all selected releases succeed does a single catalog job append their immutable snapshots to `catalog/releases.json` on `main` and regenerate `catalog/catalog.json`. A failed extension therefore prevents the batch catalog update; already-created GitHub Releases remain immutable and can be picked up by a later workflow run.
 
 To publish an extension:
 

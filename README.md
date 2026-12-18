@@ -34,13 +34,13 @@ npm run check
 npm run build
 ```
 
-The build writes one directory and one ZIP per extension under `dist/`. To build a single extension:
+The build writes one directory and one ZIP per extension under `dist/`. `npm run build` is equivalent to `node index.js --all`. To build a single extension:
 
 ```sh
 node index.js extensions/otakudesu
 ```
 
-To create a minified package:
+To explicitly build every extension without selecting a directory:\n\n```sh\nnode index.js --all\n```\n\nTo create a minified package:
 
 ```sh
 node index.js --minify

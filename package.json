@@ -8,8 +8,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && node index.js",
-    "check": "npm run typecheck && npm run test && node tools/check-compat.js && node index.js --check && node index.js templates/js --check && node index.js templates/ts --check && npm run catalog:check",
+    "build": "npm run typecheck && node index.js --all",
+    "check": "npm run typecheck && npm run test && node tools/check-compat.js && node index.js --all --check && node index.js templates/js --check && node index.js templates/ts --check && npm run catalog:check",
     "catalog:generate": "node tools/catalog/generate.js",
     "catalog:check": "node tools/catalog/generate.js --check",
     "test": "node --test tests/*.test.js"
