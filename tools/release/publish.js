@@ -74,7 +74,7 @@ function validateManifest(id) {
   return { id, dir, manifest, version: manifest.version, tag: `${id}-v${manifest.version}` };
 }
 
-function ensureRepositoryReady() {
+function ensureRepositoryReady({ requireGitHubCli = true } = {}) {
   if (output("git", ["branch", "--show-current"]) !== "main") {
     fail("run releases from the main branch");
   }
@@ -85,7 +85,7 @@ function ensureRepositoryReady() {
   const local = output("git", ["rev-parse", "HEAD"]);
   const remote = output("git", ["rev-parse", "origin/main"]);
   if (local !== remote) fail("local main must match origin/main; pull or push changes before releasing");
-  run("gh", ["auth", "status"]);
+  if (requireGitHubCli) run("gh", ["auth", "status"]);
 }
 
 function buildAll(selected) {
@@ -144,10 +144,13 @@ function publishAll(packages) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "kyounime-release-"));
   try {
     for (const item of packages) {
-      ensureTagMatchesMain(item);
       if (releaseExists(item.tag)) {
+        // Published artifacts are immutable; matching assets are sufficient for a safe rerun.
+        // The original release tag may legitimately point to an older source commit.
         verifyExistingRelease(item, tempDir);
       } else {
+        // A new release must never reuse a tag created from another source revision.
+        ensureTagMatchesMain(item);
         console.log(`\nPublishing ${item.tag}...`);
         run("gh", ["release", "create", item.tag, item.zip, item.sums,
           "--title", `${item.id} v${item.version}`, "--generate-notes"]);
@@ -182,7 +185,7 @@ function main() {
   const uniqueIds = [...new Set(selectedIds)];
   if (uniqueIds.length !== selectedIds.length) fail("duplicate extension IDs were selected");
 
-  ensureRepositoryReady();
+  ensureRepositoryReady({ requireGitHubCli: !dryRun });
   run("npm", ["run", "check"]);
   const selected = uniqueIds.map(validateManifest);
   const packages = buildAll(selected);
