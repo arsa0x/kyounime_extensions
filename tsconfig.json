@@ -17,6 +17,6 @@
     "isolatedModules": true,
     "skipLibCheck": true,
   },
-  "include": ["types/*", "extensions/**/*", "templates/**/*"],
+  "include": ["types/*", "shared/**/*", "extensions/**/*", "templates/**/*"],
   "exclude": ["node_modules", "dist"],
 }
