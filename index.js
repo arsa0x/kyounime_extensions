@@ -40,7 +40,9 @@ const CAPABILITIES = new Set([
   "genre_search",
   "details",
   "media",
+  "resolve",
 ]);
+const MAX_RESOLVE_HOSTS = 16;
 const CONTENT_TYPES = new Set(["anime", "manga"]);
 
 class BuildError extends Error {
@@ -198,6 +200,85 @@ const FORBIDDEN_IMAGE_HEADERS = new Set([
   "upgrade",
 ]);
 
+/**
+ * A host (`player.example.com`) or a subdomain wildcard (`*.example.com`),
+ * without scheme, port or path. Same rules as the core's `normalize_host`.
+ */
+function validateHostPattern(pattern, kind) {
+  const wildcard = pattern.startsWith("*.");
+  const host = (wildcard ? pattern.slice(2) : pattern).toLowerCase();
+  if (
+    host.includes("*") ||
+    host.startsWith(".") ||
+    host.endsWith(".")
+  ) {
+    throw new BuildError(`invalid ${kind} host pattern "${pattern}"`);
+  }
+
+  let url;
+  try {
+    url = new URL(`https://${host}/`);
+  } catch {
+    throw new BuildError(`invalid ${kind} host pattern "${pattern}"`);
+  }
+  if (
+    url.hostname !== host ||
+    url.port ||
+    url.username ||
+    url.password ||
+    url.pathname !== "/" ||
+    url.search ||
+    url.hash ||
+    (wildcard && (!host.includes(".") || /^[0-9.]+$/.test(host)))
+  ) {
+    throw new BuildError(`invalid ${kind} host pattern "${pattern}"`);
+  }
+}
+
+/**
+ * The hosts a resolver package handles. Required with the `resolve`
+ * capability, and only allowed with it.
+ */
+function validateResolveHosts(value, capabilities) {
+  const resolves = capabilities.has("resolve");
+
+  if (value === undefined) {
+    if (resolves) {
+      throw new BuildError(
+        'manifest "resolve_hosts" is required with the resolve capability',
+      );
+    }
+    return;
+  }
+
+  if (!resolves) {
+    throw new BuildError(
+      'manifest "resolve_hosts" is only allowed with the resolve capability',
+    );
+  }
+
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_RESOLVE_HOSTS) {
+    throw new BuildError(
+      `manifest "resolve_hosts" must be an array of 1 to ${MAX_RESOLVE_HOSTS} host patterns`,
+    );
+  }
+
+  const seen = new Set();
+  for (const pattern of value) {
+    if (typeof pattern !== "string" || !pattern) {
+      throw new BuildError('manifest "resolve_hosts" must contain non-empty host patterns');
+    }
+
+    validateHostPattern(pattern, "resolve_hosts");
+
+    const normalized = pattern.toLowerCase();
+    if (seen.has(normalized)) {
+      throw new BuildError(`manifest "resolve_hosts" lists "${normalized}" more than once`);
+    }
+    seen.add(normalized);
+  }
+}
+
 function validateImageHeaders(value) {
   if (value === undefined) return;
   if (!Array.isArray(value)) {
@@ -223,34 +304,7 @@ function validateImageHeaders(value) {
         throw new BuildError(`manifest "image_headers[${index}].hosts" must contain non-empty host patterns`);
       }
 
-      const wildcard = pattern.startsWith("*.");
-      const host = (wildcard ? pattern.slice(2) : pattern).toLowerCase();
-      if (
-        host.includes("*") ||
-        host.startsWith(".") ||
-        host.endsWith(".")
-      ) {
-        throw new BuildError(`invalid image header host pattern "${pattern}"`);
-      }
-
-      let url;
-      try {
-        url = new URL(`https://${host}/`);
-      } catch {
-        throw new BuildError(`invalid image header host pattern "${pattern}"`);
-      }
-      if (
-        url.hostname !== host ||
-        url.port ||
-        url.username ||
-        url.password ||
-        url.pathname !== "/" ||
-        url.search ||
-        url.hash ||
-        (wildcard && (!host.includes(".") || /^[0-9.]+$/.test(host)))
-      ) {
-        throw new BuildError(`invalid image header host pattern "${pattern}"`);
-      }
+      validateHostPattern(pattern, "image header");
     }
 
     const seen = new Set();
@@ -381,6 +435,7 @@ function readManifest(dir) {
   }
   const origins = allowedOrigins.map(normalizeOrigin);
   validateImageHeaders(manifest.image_headers);
+  validateResolveHosts(manifest.resolve_hosts, capabilities);
 
   return {
     id,

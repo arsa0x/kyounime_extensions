@@ -71,6 +71,13 @@ export interface MediaSource {
 	label?: string;
 	/** Headers the player or image loader must send, such as `referer`. */
 	headers?: Record<string, string>;
+	/**
+	 * Set it when `url` already is the stream but its file extension does not
+	 * say so (for example an HLS playlist served as `master.txt`). The app then
+	 * plays the URL as is instead of treating it as an embed page. Any other
+	 * value makes the whole result invalid.
+	 */
+	format?: "hls" | "dash" | "mp4" | "webm";
 }
 
 /** One page of a listing. Page numbers start at 1. */
@@ -78,3 +85,4 @@ export interface Page<T> {
 	items: T[];
 	has_next?: boolean;
 }
+

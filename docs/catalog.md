@@ -31,8 +31,29 @@ Every provider directory must contain a `metadata.json` file:
 - The legacy `icon` field remains an optional HTTPS URL or null for compatibility. Prefer `assets.icon` for new extensions.
 - `homepage` is an optional HTTPS URL or null.
 - `maintainers` is an optional array of display names or GitHub handles.
+- `requires` is an optional list of up to 8 ids of resolver packages (extensions in this repository that declare the `resolve` capability) that this extension needs to play its embed pages. The catalog generator rejects unknown ids, the extension itself, and packages without the `resolve` capability.
 
 Only presentation fields belong here. Do not repeat the manifest ID, version, API version, content types, or capabilities.
+
+## Requiring resolver packages
+
+A source that returns embed pages needs a resolver package for the provider
+behind them. Without help, a user would install the source, press play, and
+fail until they discover the resolver on their own. List the resolvers in the
+source's `metadata.json`:
+
+```json
+{
+  "description": "Anime streaming provider for Example.",
+  "requires": ["resolver-vidhide"]
+}
+```
+
+The generated catalog entry then carries `"requires": ["resolver-vidhide"]`, and
+the app offers to install the listed packages together with the source. Resolver
+entries also list the hosts they handle (`resolve_hosts`, copied from the
+release snapshot), so the user sees what they are installing before confirming.
+Add a resolver to `requires` only for providers the source actually returns.
 
 ## Published release snapshots
 

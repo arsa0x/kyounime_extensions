@@ -45,6 +45,7 @@ if (mode === "create") {
     api_version: manifest.api_version,
     content_types: manifest.content_types,
     capabilities: manifest.capabilities,
+    ...(manifest.resolve_hosts ? { resolve_hosts: manifest.resolve_hosts } : {}),
     sha256,
   };
   fs.writeFileSync(output, JSON.stringify(record, null, 2) + "\n");

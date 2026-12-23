@@ -88,6 +88,7 @@ Fields:
 | `entry` | Optional safe relative script path. Defaults to `index.js`. |
 | `allowed_origins` | Optional list of HTTP(S) origins the extension is allowed to contact. |
 | `image_headers` | Optional host-scoped HTTP headers used when loading extension images. Defaults to an empty list. |
+| `resolve_hosts` | Hosts whose embed pages a resolver package handles. Required with the `resolve` capability and not allowed without it. See [Resolver packages](#resolver-packages). |
 
 Supported manifest capabilities:
 
@@ -100,12 +101,60 @@ Supported manifest capabilities:
 - `genre_search`
 - `upcoming`
 - `complete`
+- `resolve` (resolver packages only, see below)
 
 Only declare capabilities that the extension implements and exports. When adding an operation, update both the manifest and the default-export object. The Rust Core remains authoritative and may reject packages that do not match its current contract.
 
 An origin must contain only the scheme, host, and optional port, for example `https://example.com`. Do not include a path, query, fragment, username, or password. Network requests are restricted by the host; declaring an origin does not bypass that policy.
 
 `image_headers` is an array of rules with `hosts` and `headers`. Hosts may be exact hostnames or subdomain patterns such as `*.cdn.example.com`; wildcards do not match the apex domain. Header names and values must be valid HTTP headers. Connection/framing headers such as `Host` and `Content-Length` are forbidden. These headers apply only to image loading and do not grant network access to those hosts.
+
+### Resolver packages
+
+A source extension returns the pages it finds, and for many sites those are
+**embed pages** (a provider's player), not streams. Reading such a page is the
+job of a *resolver package*: an extension with only the `resolve` capability and
+the hosts it handles.
+
+```json
+{
+  "id": "resolver-vidhide",
+  "name": "Vidhide Resolver",
+  "version": "1.0.0",
+  "api_version": 1,
+  "content_types": ["anime"],
+  "capabilities": ["resolve"],
+  "resolve_hosts": ["odvidhide.com", "*.odvidhide.com"]
+}
+```
+
+```js
+export default {
+  // `source` is the embed page as a MediaSource: url, label, and only the
+  // headers an embed page needs (referer, origin, user-agent, accept-language).
+  async resolve({ url, label, headers }) {
+    // ...fetch the page, find the stream...
+    return { url: streamUrl, format: "hls", headers: { referer: url } };
+    // return null when the page is not one you understand: the app asks the
+    // next resolver. Throw when it is yours but could not be resolved.
+  },
+};
+```
+
+- The app picks packages by host, from the most specific `resolve_hosts` entry
+  to the least, and uses the first usable stream. Declining (`null`) or failing
+  moves on to the next package.
+- `new Http(...)` may reach `https` origins on your `resolve_hosts` (default
+  port) without listing them in `allowed_origins`. Follow redirects yourself,
+  and check that you stay on hosts you handle.
+- Set `format` when the stream URL does not say what it is (an HLS playlist
+  called `master.txt`). The returned headers go to the player.
+- A resolver package is not a source: no listing, search or details.
+- To make a source install its resolvers together, list them in
+  `metadata.json` (see [catalog.md](catalog.md#requiring-resolver-packages)).
+- Keep the extraction in pure functions (`extract.js`) and test them in Node
+  against saved pages, as `extensions/resolver-vidhide` and
+  `tests/resolver-vidhide.test.js` do.
 
 ## 5. Entry point
 
