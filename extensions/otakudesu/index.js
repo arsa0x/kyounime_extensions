@@ -1,5 +1,7 @@
 // @ts-check
 
+import { resolveVidhide } from "../../shared/resolvers/vidhide.js";
+
 // Otakudesu (Indonesian subbed anime). Ported from the Dart OtakudesuSource.
 
 const BASE_URL = "https://otakudesu.blog";
@@ -334,4 +336,7 @@ export default /** @type {import("@extension").Extension} */ ({
 
     return found;
   },
+
+  // Only Vidhide mirrors are understood so far; others return null.
+  resolve: resolveVidhide,
 });

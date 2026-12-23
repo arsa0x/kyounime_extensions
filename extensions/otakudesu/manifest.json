@@ -1,9 +1,13 @@
 {
   "id": "otakudesu",
   "name": "Otakudesu",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "api_version": 1,
   "content_types": ["anime"],
-  "capabilities": ["ongoing", "complete","search", "details", "media"],
-  "allowed_origins": ["https://otakudesu.blog"]
+  "capabilities": ["ongoing", "complete","search", "details", "media", "resolve"],
+  "allowed_origins": [
+    "https://otakudesu.blog",
+    "https://odvidhide.com",
+    "https://*.odvidhide.com"
+  ]
 }
