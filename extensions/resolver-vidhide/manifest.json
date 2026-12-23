@@ -1,0 +1,9 @@
+{
+  "id": "resolver-vidhide",
+  "name": "Vidhide Resolver",
+  "version": "1.0.0",
+  "api_version": 1,
+  "content_types": ["anime"],
+  "capabilities": ["resolve"],
+  "resolve_hosts": ["odvidhide.com", "*.odvidhide.com"]
+}
