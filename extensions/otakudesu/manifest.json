@@ -6,7 +6,7 @@
   "content_types": ["anime"],
   "capabilities": ["ongoing", "complete","search", "details", "media", "resolve"],
   "allowed_origins": [
-    "https://otakudesu.blog",
+    "https://otakudesu.show",
     "https://odvidhide.com",
     "https://*.odvidhide.com"
   ]

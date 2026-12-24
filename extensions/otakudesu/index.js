@@ -4,7 +4,7 @@ import { resolveVidhide } from "../../shared/resolvers/vidhide.js";
 
 // Otakudesu (Indonesian subbed anime). Ported from the Dart OtakudesuSource.
 
-const BASE_URL = "https://otakudesu.blog";
+const BASE_URL = "https://otakudesu.show";
 const USER_AGENT =
   "Mozilla/5.0 (Android 13; Mobile; rv:156.0) Gecko/156.0 Firefox/156.0";
 
@@ -63,7 +63,7 @@ async function get(path, query) {
 }
 
 /**
- * "https://otakudesu.blog/anime/some-title/" -> "some-title"
+ * "https://otakudesu.show/anime/some-title/" -> "some-title"
  * @param {string} url
  */
 function idFromUrl(url) {
