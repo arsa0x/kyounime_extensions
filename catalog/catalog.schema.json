@@ -87,18 +87,6 @@
             ]
           }
         },
-        "resolve_hosts": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 16,
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 253
-          },
-          "description": "Hosts a resolver package handles. Shown before installing."
-        },
         "icon": {
           "type": [
             "string",
@@ -114,21 +102,10 @@
           "additionalProperties": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "url",
-              "format"
-            ],
+            "required": ["url", "format"],
             "properties": {
-              "url": {
-                "type": "string",
-                "format": "uri"
-              },
-              "format": {
-                "enum": [
-                  "png",
-                  "webp"
-                ]
-              }
+              "url": { "type": "string", "format": "uri" },
+              "format": { "enum": ["png", "webp"] }
             }
           }
         },
@@ -145,16 +122,6 @@
             "type": "string",
             "minLength": 1
           }
-        },
-        "requires": {
-          "type": "array",
-          "maxItems": 8,
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
-          },
-          "description": "Ids of resolver packages this extension needs. The app offers to install them together."
         },
         "package": {
           "type": "object",

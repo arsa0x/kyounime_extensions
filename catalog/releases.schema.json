@@ -74,18 +74,6 @@
               ]
             }
           },
-          "resolve_hosts": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 16,
-            "uniqueItems": true,
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 253
-            },
-            "description": "Hosts a resolver package handles (manifest resolve_hosts)."
-          },
           "sha256": {
             "type": "string",
             "pattern": "^[a-f0-9]{64}$"

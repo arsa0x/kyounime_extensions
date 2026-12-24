@@ -65,7 +65,7 @@ function discoverExtensions() {
       const manifest = readJson(manifestFile);
       const metadata = readJson(metadataFile);
       assert(manifest.id === entry.name, `${entry.name}: directory name must match manifest.id`);
-      assert(Object.keys(metadata).every((key) => ["description", "icon", "assets", "homepage", "maintainers", "requires"].includes(key)),
+      assert(Object.keys(metadata).every((key) => ["description", "icon", "assets", "homepage", "maintainers"].includes(key)),
         `${entry.name}: metadata.json contains an unsupported field`);
       assert(typeof metadata.description === "string" && metadata.description.trim().length > 0 && metadata.description.length <= 300,
         `${entry.name}: metadata.description must contain 1-300 characters`);
@@ -91,10 +91,6 @@ function discoverExtensions() {
       const maintainers = metadata.maintainers ?? [];
       assert(Array.isArray(maintainers) && maintainers.every((item) => typeof item === "string" && item.trim()),
         `${entry.name}: metadata.maintainers must be an array of non-empty strings`);
-      const requires = metadata.requires ?? [];
-      assert(Array.isArray(requires) && requires.length <= 8 && new Set(requires).size === requires.length &&
-        requires.every((item) => typeof item === "string" && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(item)),
-        `${entry.name}: metadata.requires must list at most 8 distinct extension ids`);
       return { manifest, metadata };
     });
 }
@@ -113,12 +109,6 @@ function validateRelease(release, knownIds) {
     release.capabilities.every((value) => ["ongoing", "complete", "trending", "upcoming", "search", "genres", "genre_search", "details", "media", "resolve"].includes(value)) &&
     new Set(release.capabilities).size === release.capabilities.length,
     `${release.id}@${release.version}: invalid capabilities`);
-  const hosts = release.resolve_hosts;
-  assert(hosts === undefined || (Array.isArray(hosts) && hosts.length > 0 && hosts.length <= 16 &&
-    new Set(hosts).size === hosts.length && hosts.every((host) => typeof host === "string" && host.length > 0 && host.length <= 253)),
-    `${release.id}@${release.version}: invalid resolve_hosts`);
-  assert((hosts !== undefined) === release.capabilities.includes("resolve"),
-    `${release.id}@${release.version}: resolve_hosts must be present exactly when the resolve capability is`);
   assert(typeof release.sha256 === "string" && /^[a-f0-9]{64}$/.test(release.sha256),
     `${release.id}@${release.version}: sha256 must be 64 lowercase hexadecimal characters`);
 }
@@ -137,16 +127,6 @@ function main() {
     const key = `${release.id}@${release.version}`;
     assert(!seen.has(key), `duplicate release record: ${key}`);
     seen.add(key);
-  }
-
-  for (const { manifest, metadata } of extensions) {
-    for (const required of metadata.requires ?? []) {
-      assert(required !== manifest.id, `${manifest.id}: metadata.requires must not list the extension itself`);
-      const target = byId.get(required);
-      assert(target, `${manifest.id}: metadata.requires names unknown extension "${required}"`);
-      assert(target.manifest.capabilities.includes("resolve"),
-        `${manifest.id}: metadata.requires "${required}" is not a resolver package (no resolve capability)`);
-    }
   }
 
   const latest = new Map();
@@ -171,8 +151,6 @@ function main() {
           api_version: release.api_version,
           content_types: release.content_types,
           capabilities: release.capabilities,
-          ...(release.resolve_hosts ? { resolve_hosts: release.resolve_hosts } : {}),
-          ...(metadata.requires && metadata.requires.length > 0 ? { requires: metadata.requires } : {}),
           ...(metadata.icon !== undefined ? { icon: metadata.icon } : {}),
           ...(metadata.assets && Object.keys(metadata.assets).length > 0 ? {
             assets: Object.fromEntries(Object.entries(metadata.assets).map(([kind, assetPath]) => {
