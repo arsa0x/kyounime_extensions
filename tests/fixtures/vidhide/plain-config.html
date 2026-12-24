@@ -1,0 +1,15 @@
+<!doctype html>
+<html>
+<head><title>Embed</title></head>
+<body>
+<div id="player"></div>
+<script>var pageConfig = { title: "Episode 1" };</script>
+<script>
+  jwplayer("player").setup({ sources: [{ file: "https://cdn.example/low/index.m3u8" }] });
+  var links = {
+    "hls3": "/hls3/01/123/master.txt?t=abc",
+    "hls4": "//cdn.example/hls4/01/123/master.m3u8?t=abc"
+  };
+</script>
+</body>
+</html>

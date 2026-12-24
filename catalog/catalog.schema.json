@@ -75,10 +75,15 @@
           "items": {
             "enum": [
               "ongoing",
+              "complete",
               "trending",
+              "upcoming",
               "search",
+              "genres",
+              "genre_search",
               "details",
-              "media"
+              "media",
+              "resolve"
             ]
           }
         },

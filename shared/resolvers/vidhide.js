@@ -1,0 +1,120 @@
+// @ts-check
+
+// Vidhide embed pages, shared by every extension whose mirrors use them.
+// Extensions that use this module must list "https://odvidhide.com" and
+// "https://*.odvidhide.com" in allowed_origins, and need a version bump whenever
+// this folder's Vidhide files change.
+
+import { absoluteUrl, extractStream, formatOf, splitUrl } from "./vidhide-extract.js";
+
+const USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+/** Redirects followed by hand (the host never follows them itself). */
+const MAX_REDIRECTS = 3;
+
+/** Source headers that an embed page legitimately needs. */
+const FORWARDED = ["referer", "origin", "user-agent", "accept-language"];
+
+/**
+ * Request headers for the embed page. The extension sees every header of its
+ * source, so cookies and tokens of the source site are left out here.
+ * @param {Record<string, string> | undefined} source
+ */
+function pageHeaders(source) {
+  /** @type {Record<string, string>} */
+  const headers = { "user-agent": USER_AGENT };
+
+  for (const [name, value] of Object.entries(source ?? {})) {
+    const lower = name.toLowerCase();
+    if (FORWARDED.includes(lower)) headers[lower] = value;
+  }
+
+  return headers;
+}
+
+/**
+ * Fetches the embed page, following redirects within the extension's
+ * allowed_origins. Returns the final URL too, since relative stream URLs and the
+ * playback headers depend on it.
+ * @param {string} startUrl
+ * @param {Record<string, string>} headers
+ */
+async function fetchPage(startUrl, headers) {
+  let url = startUrl;
+
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const target = splitUrl(url);
+
+    if (!target) throw new Error(`not an http(s) address: ${url}`);
+
+    /** @type {HttpResponse} */
+    let response;
+
+    try {
+      response = await new Http(target.origin, { headers }).get(target.pathAndQuery);
+    } catch (error) {
+      if (hop > 0) {
+        throw new Error(`the page redirected to ${target.host}, which is not in allowed_origins`);
+      }
+
+      throw error;
+    }
+
+    const location = response.headers.location;
+
+    if (response.statusCode >= 300 && response.statusCode < 400 && location) {
+      const next = absoluteUrl(url, location);
+
+      if (!next) throw new Error("the page redirected to an unusable address");
+
+      url = next;
+      continue;
+    }
+
+    if (!response.ok) throw new Error(`embed page answered HTTP ${response.statusCode}`);
+
+    return { url, html: response.text };
+  }
+
+  throw new Error("the embed page redirected too many times");
+}
+
+/** @param {string} url */
+export function isVidhide(url) {
+  const parsed = splitUrl(url);
+  return (
+    parsed !== null &&
+    parsed.scheme === "https" &&
+    /^(?:[^:]+\.)?odvidhide\.com(?::443)?$/.test(parsed.host)
+  );
+}
+
+/**
+ * The stream behind a Vidhide embed page, or `null` for any other page.
+ * @param {import("@kyounime").MediaSource} source
+ * @returns {Promise<import("@kyounime").MediaSource | null>}
+ */
+export async function resolveVidhide({ url, label, headers }) {
+  if (!isVidhide(url)) return null;
+
+  const { url: pageUrl, html } = await fetchPage(url, pageHeaders(headers));
+  const stream = extractStream(html, pageUrl);
+
+  if (!stream) throw new Error("no stream found in the embed page");
+
+  const page = splitUrl(pageUrl);
+  const format = formatOf(stream);
+
+  // Only the playback headers Vidhide's CDN expects.
+  return {
+    url: stream,
+    ...(format ? { format } : {}),
+    ...(label ? { label } : {}),
+    headers: {
+      referer: pageUrl,
+      origin: page ? page.origin : "",
+      "user-agent": USER_AGENT,
+    },
+  };
+}

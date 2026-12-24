@@ -40,6 +40,7 @@ const CAPABILITIES = new Set([
   "genre_search",
   "details",
   "media",
+  "resolve",
 ]);
 const CONTENT_TYPES = new Set(["anime", "manga"]);
 
@@ -130,6 +131,8 @@ function normalizeOrigin(value) {
     throw new BuildError("allowed_origins must contain only strings");
   }
 
+  if (value.includes("*")) return normalizeWildcardOrigin(value);
+
   let url;
   try {
     url = new URL(value);
@@ -154,6 +157,31 @@ function normalizeOrigin(value) {
   // WHATWG URL normalizes host casing and removes default ports, matching
   // reqwest::Url::origin().ascii_serialization() in Rust Core.
   return url.origin;
+}
+
+/** Only `https://*.domain.tld`, as Rust Core accepts it. */
+function normalizeWildcardOrigin(value) {
+  const match = /^https:\/\/\*\.([^/?#@:*]+)\/?$/.exec(value);
+  const domain = match?.[1].toLowerCase();
+  let valid = false;
+
+  if (domain?.includes(".") && !domain.startsWith(".") && !domain.endsWith(".")) {
+    try {
+      // Rejects anything the URL parser would rewrite, including IP shorthands.
+      valid =
+        new URL(`https://${domain}/`).hostname === domain &&
+        !/^[\d.]+$/.test(domain);
+    } catch {
+      valid = false;
+    }
+  }
+
+  if (!valid) {
+    throw new BuildError(
+      `allowed origin "${value}" is not a valid wildcard: use https://*.domain.tld`,
+    );
+  }
+  return `https://*.${domain}`;
 }
 
 function validateEntry(entry) {
@@ -367,6 +395,12 @@ function readManifest(dir) {
       );
     }
     capabilities.add(capability);
+  }
+
+  if (capabilities.has("resolve") && !capabilities.has("media")) {
+    throw new BuildError(
+      'the "resolve" capability needs "media": it resolves what media returns',
+    );
   }
 
   const entry =

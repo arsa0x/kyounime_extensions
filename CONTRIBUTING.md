@@ -24,7 +24,7 @@ extensions/<id>/
 └── index.js       # or index.ts as the source; manifest entry remains index.js
 ```
 
-Keep provider-specific helper modules inside that directory. The builder bundles local imports into the package entry.
+Keep provider-specific helper modules inside that directory, and code used by several providers in `shared/`. The builder bundles local imports into the package entry.
 
 Do not put unfinished examples or templates under `extensions/`; the builder treats directories there as build targets.
 

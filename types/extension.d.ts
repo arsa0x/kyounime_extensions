@@ -45,6 +45,12 @@ export interface Extension {
   details?(args: ContentArgs): Awaitable<ExtensionContentDetails>;
   /** Streams (anime) or page images (manga) of one episode or chapter. */
   media?(args: MediaArgs): Awaitable<MediaSource[]>;
+  /**
+   * Turns an embed page your `media` returned into the stream behind it.
+   * `source` is that page, headers included. Return `null` when it is not one
+   * you understand; throw when resolving failed. Requires `media`.
+   */
+  resolve?(source: MediaSource): Awaitable<MediaSource | null | undefined>;
 }
 
 interface PageArgs {

@@ -100,10 +100,11 @@ Supported manifest capabilities:
 - `genre_search`
 - `upcoming`
 - `complete`
+- `resolve` (requires `media`)
 
 Only declare capabilities that the extension implements and exports. When adding an operation, update both the manifest and the default-export object. The Rust Core remains authoritative and may reject packages that do not match its current contract.
 
-An origin must contain only the scheme, host, and optional port, for example `https://example.com`. Do not include a path, query, fragment, username, or password. Network requests are restricted by the host; declaring an origin does not bypass that policy.
+An origin must contain only the scheme, host, and optional port, for example `https://example.com`. Do not include a path, query, fragment, username, or password. `https://*.example.com` allows every subdomain over https on the default port, but not `example.com` itself. Network requests are restricted by the host; declaring an origin does not bypass that policy.
 
 `image_headers` is an array of rules with `hosts` and `headers`. Hosts may be exact hostnames or subdomain patterns such as `*.cdn.example.com`; wildcards do not match the apex domain. Header names and values must be valid HTTP headers. Connection/framing headers such as `Host` and `Content-Length` are forbidden. These headers apply only to image loading and do not grant network access to those hosts.
 
@@ -155,10 +156,25 @@ The host API declarations in `types/` describe the current authoring-time shapes
 | `search` | `{ query, page }` | A page of content summaries |
 | `details` | `{ id }` | Content details |
 | `media` | `{ content_id, episode_id }` | A list of media sources |
+| `resolve` | A media source returned by `media` | The stream as a media source, or `null` to decline |
 
 Page numbers start at 1. A content summary includes an `id` and `title`, and may include `poster` (portrait artwork), `banner` (landscape artwork), the legacy `cover` field, and `url`. If `poster` is omitted, Rust Core uses `cover` as its fallback. When no `banner` is provided, the app uses a blurred poster as the wide backdrop. Keep `cover` only when maintaining compatibility with older extension data; new extensions should return `poster` and optionally `banner`. A media source includes a `url` and may include a `label` and request `headers`.
 
 Check the declarations and the Rust Core implementation before relying on optional fields or behavior. A TypeScript declaration helps catch mistakes during development; it does not create or enable a host-side capability.
+
+### Resolving embed pages
+
+When `media` returns a provider's player page instead of a stream, declare `resolve`. The app calls it for the one source the user picked, on the extension that returned it. Set `format` when the stream URL has no recognizable extension, and throw when the page is yours but cannot be resolved.
+
+Resolvers used by several extensions live in `shared/resolvers/` and are bundled into each package:
+
+```js
+import { resolveVidhide } from "../../shared/resolvers/vidhide.js";
+
+export default { /* ..., media, */ resolve: resolveVidhide };
+```
+
+The manifest must allow the provider's origins (for Vidhide, `https://odvidhide.com` and `https://*.odvidhide.com`). Bump the version of every extension that uses a shared module when that module changes. Publish an extension with `resolve` only after an app release that supports it: older apps refuse to install it.
 
 ## 6. Host-provided APIs
 

@@ -271,6 +271,7 @@ function formatLocation(sourceFile, node) {
 }
 
 function checkModuleSpecifier(moduleName, node, sourceFile, root, diagnostics, typeOnly, options) {
+  const sharedDir = options.sharedDir;
   if (TYPE_ALIASES.has(moduleName)) {
     if (!typeOnly) {
       const loc = formatLocation(sourceFile, node);
@@ -298,12 +299,12 @@ function checkModuleSpecifier(moduleName, node, sourceFile, root, diagnostics, t
     ? normalize(resolved.resolvedFileName)
     : normalize(path.resolve(path.dirname(sourceFile.fileName), moduleName));
 
-  if (!isInside(root, candidate)) {
+  if (!isInside(root, candidate) && !isInside(sharedDir, candidate)) {
     const loc = formatLocation(sourceFile, node);
     diagnostics.push({
       file: sourceFile.fileName,
       ...loc,
-      message: `local import "${moduleName}" resolves outside this extension directory.`,
+      message: `local import "${moduleName}" resolves outside this extension directory and shared/.`,
     });
     return;
   }
@@ -421,7 +422,14 @@ export function checkCompatibility(roots, { projectRoot = ROOT } = {}) {
   }
 
   const uniqueFiles = [...new Set(files)].sort();
-  const options = readCompilerOptions(projectRoot);
+  // Code shared by extensions is bundled into each of them, so it is checked
+  // too. It may only import other shared modules.
+  const sharedDir = normalize(path.join(projectRoot, "shared"));
+  if (fs.existsSync(sharedDir)) {
+    files.push(...collectSourceFiles(sharedDir, diagnostics));
+    normalizedRoots.push(sharedDir);
+  }
+  const options = { ...readCompilerOptions(projectRoot), sharedDir };
   const typeDir = path.join(projectRoot, "types");
   const declarationFiles = fs.existsSync(typeDir)
     ? fs.readdirSync(typeDir)
@@ -478,7 +486,7 @@ function main() {
   console.log("QuickJS compatibility checks passed.");
   console.log("  [OK] no unsupported Node.js or browser globals");
   console.log("  [OK] no external package imports");
-  console.log("  [OK] local imports stay inside each extension");
+  console.log("  [OK] local imports stay inside each extension or shared/");
   console.log("  [OK] no extension node_modules or runtime dependencies");
 }
 
