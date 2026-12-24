@@ -1,12 +1,24 @@
 // @ts-check
 
 import { resolveVidhide } from "../../shared/resolvers/vidhide.js";
+import { resolveDesustream } from "./desustream.js";
 
 // Otakudesu (Indonesian subbed anime). Ported from the Dart OtakudesuSource.
 
 const BASE_URL = "https://otakudesu.show";
 const USER_AGENT =
   "Mozilla/5.0 (Android 13; Mobile; rv:156.0) Gecko/156.0 Firefox/156.0";
+
+/**
+ * The two ajax action hashes rotate, so they are read from the episode page's
+ * inline script; the constants below are only a fallback.
+ * @param {string} html
+ */
+function ajaxActions(html) {
+  const nonce = /data\s*:\s*\{\s*action\s*:\s*["']([0-9a-f]{32})["']\s*\}/.exec(html);
+  const stream = /nonce\s*:[^{}]*?action\s*:\s*["']([0-9a-f]{32})["']/.exec(html);
+  return { nonce: nonce?.[1] ?? NONCE_ACTION, stream: stream?.[1] ?? STREAM_ACTION };
+}
 
 // WordPress ajax actions the site uses to hand out a nonce and to resolve a
 // mirror into its embed URL. They are site specific and may change.
@@ -276,9 +288,11 @@ export default /** @type {import("@extension").Extension} */ ({
       "user-agent": USER_AGENT,
     };
 
+    const actions = ajaxActions(response.text);
+
     // One nonce serves every mirror of this episode.
     const nonceResponse = await http.postForm(AJAX_PATH, {
-      form: { action: NONCE_ACTION },
+      form: { action: actions.nonce },
       headers,
     });
     const nonce = JSON.parse(nonceResponse.text).data;
@@ -300,7 +314,7 @@ export default /** @type {import("@extension").Extension} */ ({
         try {
           const fields = JSON.parse(decodeBase64(mirror.payload));
           const reply = await http.postForm(AJAX_PATH, {
-            form: { ...fields, action: STREAM_ACTION, nonce },
+            form: { ...fields, action: actions.stream, nonce },
             headers,
           });
           const html = decodeBase64(JSON.parse(reply.text).data);
@@ -337,6 +351,8 @@ export default /** @type {import("@extension").Extension} */ ({
     return found;
   },
 
-  // Only Vidhide mirrors are understood so far; others return null.
-  resolve: resolveVidhide,
+  // Otakudesu's own players and Vidhide; other mirrors return null.
+  async resolve(source) {
+    return (await resolveDesustream(source)) ?? (await resolveVidhide(source));
+  },
 });
