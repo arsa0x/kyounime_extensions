@@ -14,8 +14,16 @@ const MAX_REDIRECTS = 3;
 const PATTERNS = [
   /\bvideoURL\s*=\s*["']([^"']+)["']/g,
   /["']?\bfile\b["']?\s*:\s*["']([^"']+)["']/g,
-  /<source\b[^>]*?\ssrc=["']([^"']+)["']/gi,
 ];
+
+/** `<source type>` values: they name the format when the address has no extension. */
+const SOURCE_TYPES = new Map([
+  ["video/mp4", "mp4"],
+  ["video/webm", "webm"],
+  ["application/x-mpegurl", "hls"],
+  ["application/vnd.apple.mpegurl", "hls"],
+  ["application/dash+xml", "dash"],
+]);
 
 /** @param {string} url */
 export function isDesustream(url) {
@@ -27,19 +35,39 @@ export function isDesustream(url) {
   );
 }
 
+/** @param {string} html @param {string} name */
+function attribute(html, name) {
+  return new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, "i").exec(html)?.[1];
+}
+
+/** @param {string} value */
+function unescapeUrl(value) {
+  return value.replace(/\\\//g, "/").replace(/&amp;/g, "&");
+}
+
 /**
- * The first video address in a player page, as an absolute URL.
+ * The first video in a player page, as an absolute URL and its format.
  * @param {string} html
  * @param {string} pageUrl
  */
 export function extractVideo(html, pageUrl) {
   for (const pattern of PATTERNS) {
     for (const match of html.matchAll(pattern)) {
-      const url = absoluteUrl(pageUrl, match[1].replace(/\\\//g, "/").replace(/&amp;/g, "&"));
+      const url = absoluteUrl(pageUrl, unescapeUrl(match[1]));
       // Skip thumbnails and subtitle tracks that also use `file:`.
-      if (url && formatOf(url)) return url;
+      const format = url && formatOf(url);
+      if (url && format) return { url, format };
     }
   }
+
+  for (const [tag] of html.matchAll(/<source\b[^>]*>/gi)) {
+    const src = attribute(tag, "src");
+    const url = src && absoluteUrl(pageUrl, unescapeUrl(src));
+    const type = attribute(tag, "type")?.toLowerCase() ?? "";
+    const format = url && (SOURCE_TYPES.get(type) ?? formatOf(url));
+    if (url && format) return { url, format };
+  }
+
   return null;
 }
 
@@ -76,8 +104,8 @@ export async function resolveDesustream({ url, label, headers }) {
     if (!video) throw new Error(`no video address in ${target.path} (player layout not supported yet)`);
 
     return {
-      url: video,
-      format: /** @type {"hls" | "dash" | "mp4" | "webm"} */ (formatOf(video)),
+      url: video.url,
+      format: /** @type {"hls" | "dash" | "mp4" | "webm"} */ (video.format),
       ...(label ? { label } : {}),
       headers: { referer: pageUrl, "user-agent": USER_AGENT },
     };

@@ -33,11 +33,11 @@ test("matches player pages only", () => {
 
 test("reads a videoURL constant or a player file option", () => {
   assert.equal(
-    extractVideo('<script>const videoURL = "https://cdn.example/a_720p.mp4";</script>', PAGE),
+    extractVideo('<script>const videoURL = "https://cdn.example/a_720p.mp4";</script>', PAGE)?.url,
     "https://cdn.example/a_720p.mp4",
   );
   assert.equal(
-    extractVideo('new Playerjs({poster:"x",file:"https:\\/\\/a.example/b.mp4"})', PAGE),
+    extractVideo('new Playerjs({poster:"x",file:"https:\\/\\/a.example/b.mp4"})', PAGE)?.url,
     "https://a.example/b.mp4",
   );
   assert.equal(extractVideo('tracks:[{file:"/subs.vtt"}]', PAGE), null);
@@ -64,4 +64,14 @@ test("declines other pages and reports unsupported players", async (t) => {
 
   assert.equal(await resolveDesustream({ url: "https://mega.nz/embed/x" }), null);
   await assert.rejects(resolveDesustream({ url: PAGE }), /no video address/);
+});
+
+test("uses the type of a <source> whose address has no extension", () => {
+  const html =
+    '<video controls><source src="https://r.googlevideo.example/videoplayback?expire=1&amp;mime=video/mp4" type="video/mp4"></video>';
+
+  assert.deepEqual(extractVideo(html, PAGE), {
+    url: "https://r.googlevideo.example/videoplayback?expire=1&mime=video/mp4",
+    format: "mp4",
+  });
 });
