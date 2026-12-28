@@ -5,7 +5,7 @@ import { resolveDesustream } from "./desustream.js";
 
 // Otakudesu (Indonesian subbed anime). Ported from the Dart OtakudesuSource.
 
-const BASE_URL = "https://otakudesu.show";
+const BASE_URL = "https://otakudesu.host";
 const USER_AGENT =
   "Mozilla/5.0 (Android 13; Mobile; rv:156.0) Gecko/156.0 Firefox/156.0";
 
