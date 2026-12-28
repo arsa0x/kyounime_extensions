@@ -6,7 +6,7 @@
   "content_types": ["anime"],
   "capabilities": ["ongoing", "complete","search", "details", "media", "resolve"],
   "allowed_origins": [
-    "https://otakudesu.show",
+    "https://otakudesu.host",
     "https://desustream.info",
     "https://*.desustream.info",
     "https://desustream.net",
