@@ -15,9 +15,16 @@ const USER_AGENT =
  * @param {string} html
  */
 function ajaxActions(html) {
-  const nonce = /data\s*:\s*\{\s*action\s*:\s*["']([0-9a-f]{32})["']\s*\}/.exec(html);
-  const stream = /nonce\s*:[^{}]*?action\s*:\s*["']([0-9a-f]{32})["']/.exec(html);
-  return { nonce: nonce?.[1] ?? NONCE_ACTION, stream: stream?.[1] ?? STREAM_ACTION };
+  const nonce = /data\s*:\s*\{\s*action\s*:\s*["']([0-9a-f]{32})["']\s*\}/.exec(
+    html,
+  );
+  const stream = /nonce\s*:[^{}]*?action\s*:\s*["']([0-9a-f]{32})["']/.exec(
+    html,
+  );
+  return {
+    nonce: nonce?.[1] ?? NONCE_ACTION,
+    stream: stream?.[1] ?? STREAM_ACTION,
+  };
 }
 
 // WordPress ajax actions the site uses to hand out a nonce and to resolve a
@@ -205,6 +212,34 @@ export default /** @type {import("@extension").Extension} */ ({
     }
 
     return { items, has_next: false };
+  },
+
+  async genres(_param) {
+    const response = await get("/genre-list/");
+    return new Document(response.text).select("ul.genres li a").map((el) => ({
+      id: el.attr("href"),
+      name: el.text,
+    }));
+  },
+
+  async genre_search({ genre_id, page }) {
+    const response = await get(
+      page > 1 ? `${genre_id}/page/${page}/` : genre_id,
+    );
+    const docs = new Document(response.text);
+
+    return {
+      items: docs.select(".venser .page .col-anime-con").map((el) => {
+        const ttl = el.selectFirst(".col-anime-title a");
+        return {
+          id: idFromUrl(ttl?.attr("href") ?? ""),
+          title: ttl?.text,
+          poster: el.selectFirst(".col-anime-cover img")?.attr("src"),
+          url: ttl?.attr("href"),
+        };
+      }),
+      has_next: docs.selectFirst("a.next.page-numbers") !== undefined,
+    };
   },
 
   async details({ id }) {
