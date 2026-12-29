@@ -222,7 +222,25 @@ export default /** @type {import("@extension").Extension} */ ({
     }));
   },
 
-  // async genre_search({ content_kind, genre_id, page }) {},
+  async genre_search({ genre_id, page }) {
+    const response = await get(
+      page > 1 ? `${genre_id}/page/${page}/` : genre_id,
+    );
+    const docs = new Document(response.text);
+
+    return {
+      items: docs.select(".venser .page .col-anime-con").map((el) => {
+        const ttl = el.selectFirst(".col-anime-title a");
+        return {
+          id: idFromUrl(ttl?.attr("href") ?? ""),
+          title: ttl?.text,
+          poster: el.selectFirst(".col-anime-cover img")?.attr("src"),
+          url: ttl?.attr("href"),
+        };
+      }),
+      has_next: docs.selectFirst("a.next.page-numbers") !== undefined,
+    };
+  },
 
   async details({ id }) {
     const response = await get(`/anime/${id}/`);
