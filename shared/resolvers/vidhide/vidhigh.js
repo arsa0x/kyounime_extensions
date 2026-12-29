@@ -1,3 +1,17 @@
+const STREAM_PRIORITY = ["hls", "hls_alt", "tiktok", "tiktok_alt"];
+
+function selectStream(stream) {
+  for (const key of STREAM_PRIORITY) {
+    const url = stream?.[key];
+
+    if (typeof url === "string" && url.startsWith("https://")) {
+      return url;
+    }
+  }
+
+  throw new Error("No playable stream found");
+}
+
 export async function resolveVidhigh(url) {
   const page = await fetch(url, {
     redirect: "follow",
@@ -68,10 +82,5 @@ export async function resolveVidhigh(url) {
   const data =
     typeof decrypted === "string" ? JSON.parse(decrypted) : decrypted;
 
-  return {
-    id,
-    metadata,
-    stream: data.stream,
-    headers,
-  };
+  return selectStream(data.stream);
 }
