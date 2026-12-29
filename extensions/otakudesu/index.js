@@ -1,6 +1,6 @@
 // @ts-check
 
-import { resolveVidhide } from "../../shared/resolvers/vidhide.js";
+import { resolveVidhide } from "../../shared/resolvers/vidhide/index";
 import { resolveDesustream } from "./desustream.js";
 
 // Otakudesu (Indonesian subbed anime). Ported from the Dart OtakudesuSource.
