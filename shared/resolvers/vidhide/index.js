@@ -5,7 +5,8 @@
 // "https://*.odvidhide.com" in allowed_origins, and need a version bump whenever
 // this folder's Vidhide files change.
 
-import { absoluteUrl, extractStream, formatOf, splitUrl } from "./vidhide-extract.js";
+import { resolveVidhigh } from "./vidhigh.js";
+import { absoluteUrl, extractStream, formatOf, splitUrl } from "./extract.js";
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
@@ -52,10 +53,14 @@ async function fetchPage(startUrl, headers) {
     let response;
 
     try {
-      response = await new Http(target.origin, { headers }).get(target.pathAndQuery);
+      response = await new Http(target.origin, { headers }).get(
+        target.pathAndQuery,
+      );
     } catch (error) {
       if (hop > 0) {
-        throw new Error(`the page redirected to ${target.host}, which is not in allowed_origins`);
+        throw new Error(
+          `the page redirected to ${target.host}, which is not in allowed_origins`,
+        );
       }
 
       throw error;
@@ -72,7 +77,8 @@ async function fetchPage(startUrl, headers) {
       continue;
     }
 
-    if (!response.ok) throw new Error(`embed page answered HTTP ${response.statusCode}`);
+    if (!response.ok)
+      throw new Error(`embed page answered HTTP ${response.statusCode}`);
 
     return { url, html: response.text };
   }
@@ -99,21 +105,37 @@ export async function resolveVidhide({ url, label, headers }) {
   if (!isVidhide(url)) return null;
 
   const { url: pageUrl, html } = await fetchPage(url, pageHeaders(headers));
-  const stream = extractStream(html, pageUrl);
-
-  if (!stream) throw new Error("no stream found in the embed page");
 
   const page = splitUrl(pageUrl);
+
+  if (!page) {
+    throw new Error("invalid embed page URL");
+  }
+
+  let stream;
+
+  if (
+    page.host === "vidhigh-stream.com" ||
+    page.host.endsWith(".vidhigh-stream.com")
+  ) {
+    stream = await resolveVidhigh(pageUrl);
+  } else {
+    stream = extractStream(html, pageUrl);
+  }
+
+  if (!stream) {
+    throw new Error("no stream found in the embed page");
+  }
+
   const format = formatOf(stream);
 
-  // Only the playback headers Vidhide's CDN expects.
   return {
     url: stream,
     ...(format ? { format } : {}),
     ...(label ? { label } : {}),
     headers: {
       referer: pageUrl,
-      origin: page ? page.origin : "",
+      origin: page.origin,
       "user-agent": USER_AGENT,
     },
   };
