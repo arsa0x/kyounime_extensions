@@ -11,6 +11,7 @@
     "details",
     "media",
     "resolve",
+    "genre-search",
     "genres"
   ],
   "allowed_origins": [
