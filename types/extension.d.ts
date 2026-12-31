@@ -36,6 +36,11 @@ export interface Extension {
   complete?(args: PageArgs): Awaitable<Page<ExtensionContentSummary>>;
   trending?(args: PageArgs): Awaitable<Page<ExtensionContentSummary>>;
   upcoming?(args: PageArgs): Awaitable<Page<ExtensionContentSummary>>;
+  /**
+   * Extra listings, one function per feed declared in the manifest's `feeds`,
+   * keyed by feed id. Same arguments and result as `ongoing`.
+   */
+  feeds?: Record<string, (args: PageArgs) => Awaitable<Page<ExtensionContentSummary>>>;
   search?(args: SearchArgs): Awaitable<Page<ExtensionContentSummary>>;
   /** List genres/categories available for this source and content kind. */
   genres?(args: GenreArgs): Awaitable<Genre[]>;

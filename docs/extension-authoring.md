@@ -88,6 +88,8 @@ Fields:
 | `entry` | Optional safe relative script path. Defaults to `index.js`. |
 | `allowed_origins` | Optional list of HTTP(S) origins the extension is allowed to contact. |
 | `image_headers` | Optional host-scoped HTTP headers used when loading extension images. Defaults to an empty list. |
+| `feeds` | Optional extra listings beyond the four standard ones. See [Feeds and layout](#feeds-and-layout). |
+| `layout` | Optional order and components of the extension's source page. See [Feeds and layout](#feeds-and-layout). |
 
 Supported manifest capabilities:
 
@@ -107,6 +109,62 @@ Only declare capabilities that the extension implements and exports. When adding
 An origin must contain only the scheme, host, and optional port, for example `https://example.com`. Do not include a path, query, fragment, username, or password. `https://*.example.com` allows every subdomain over https on the default port, but not `example.com` itself. Network requests are restricted by the host; declaring an origin does not bypass that policy.
 
 `image_headers` is an array of rules with `hosts` and `headers`. Hosts may be exact hostnames or subdomain patterns such as `*.cdn.example.com`; wildcards do not match the apex domain. Header names and values must be valid HTTP headers. Connection/framing headers such as `Host` and `Content-Length` are forbidden. These headers apply only to image loading and do not grant network access to those hosts.
+
+### Feeds and layout
+
+A **feed** is a paged list of titles. The listing capabilities (`ongoing`, `trending`, `complete`, `upcoming`) are the *standard feeds*: declaring the capability is all it takes. To offer another listing (popular titles, a release schedule, ...) declare it in `feeds` and export a function of the same name in the default export's `feeds` object:
+
+```json
+"feeds": [
+  { "id": "popular", "name": "Terpopuler" },
+  { "id": "schedule", "name": "Jadwal rilis", "content_type": "anime" }
+]
+```
+
+```js
+export default {
+  feeds: {
+    async popular({ page }) {
+      return { items: [/* content summaries */], has_next: true };
+    },
+  },
+};
+```
+
+| Field | Rules |
+| --- | --- |
+| `id` | `[a-z0-9][a-z0-9_-]{0,63}`, unique. The id of a listing capability you declare cannot be reused, and the names of the other capabilities (`search`, `details`, ...) are reserved. |
+| `name` | 1-60 characters, shown as plain text. |
+| `content_type` | Optional (`anime` or `manga`, and listed in `content_types`). Without it the feed applies to every content type. |
+
+At most 16 feeds. Arguments and result are the same as for `ongoing`. The app checks at install that every declared feed is a function of `feeds`; the builder cannot see that, so test with `kyx run --feed <id>`.
+
+Without a `layout`, the source page shows one tab per feed. A `layout` lets the extension choose the order and the look of its source page:
+
+```json
+"layout": {
+  "sections": [
+    { "component": "carousel", "feed": "trending" },
+    { "component": "horizontal", "feed": "upcoming", "title": "Segera tayang" },
+    { "component": "grid", "feed": "ongoing", "title": "Episode terbaru" }
+  ]
+}
+```
+
+| Component | Shows |
+| --- | --- |
+| `carousel` | Large banners that swipe sideways (page 1 of the feed). Uses `banner`, or the poster when there is none. |
+| `horizontal` | Poster cards in a row that scrolls sideways (page 1 of the feed). |
+| `grid` | Poster cards in columns, every page, with "Load more". |
+
+The array order is the order on screen. The builder rejects, with a clear message:
+
+- anything other than 1 to 12 sections, an unknown component (the app would draw it as `horizontal`, but a typo should not ship), or unknown keys;
+- a `feed` that is neither declared nor a listing capability you declare, and a feed used by two sections;
+- a `title` that is empty, longer than 60 characters or has control characters;
+- a `grid` that is not the last section, because it keeps growing as pages load.
+
+With a layout the source page shows only the feeds it lists, so a declared feed that the layout leaves out is unreachable: the builder prints a warning. A standard feed left out still appears on the Anime and Manga pages. Older apps ignore `feeds` and `layout`, so keep declaring the listing capabilities you implement.
 
 ## 5. Entry point
 
@@ -153,6 +211,7 @@ The host API declarations in `types/` describe the current authoring-time shapes
 | --- | --- | --- |
 | `ongoing` | `{ page }` | A page of content summaries |
 | `trending` | `{ page }` | A page of content summaries |
+| `feeds.<id>` | `{ page }` | A page of content summaries (see [Feeds and layout](#feeds-and-layout)) |
 | `search` | `{ query, page }` | A page of content summaries |
 | `details` | `{ id }` | Content details |
 | `media` | `{ content_id, episode_id }` | A list of media sources |
