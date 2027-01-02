@@ -44,6 +44,13 @@ const CAPABILITIES = new Set([
 ]);
 const CONTENT_TYPES = new Set(["anime", "manga"]);
 
+// Feeds and the source page layout (same rules as the core's manifest check).
+const LISTING_CAPABILITIES = ["ongoing", "trending", "complete", "upcoming"];
+const LAYOUT_COMPONENTS = new Set(["carousel", "horizontal", "grid"]);
+const MAX_FEEDS = 16;
+const MAX_LAYOUT_SECTIONS = 12;
+const MAX_LABEL_CHARS = 60;
+
 class BuildError extends Error {
   constructor(message, detail) {
     super(message);
@@ -225,6 +232,153 @@ const FORBIDDEN_IMAGE_HEADERS = new Set([
   "transfer-encoding",
   "upgrade",
 ]);
+
+function checkLabel(what, value) {
+  if (
+    typeof value !== "string" ||
+    value.trim() === "" ||
+    [...value].length > MAX_LABEL_CHARS
+  ) {
+    throw new BuildError(`${what} must be 1-${MAX_LABEL_CHARS} characters`);
+  }
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(value)) {
+    throw new BuildError(`${what} must not contain control characters`);
+  }
+}
+
+function checkKeys(object, allowed, what) {
+  for (const key of Object.keys(object)) {
+    if (!allowed.includes(key)) {
+      throw new BuildError(
+        `${what} has an unknown key "${key}". Allowed: ${allowed.join(", ")}`,
+      );
+    }
+  }
+}
+
+function isPlainObject(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Validates `feeds` and `layout`. Returns notes: problems that do not stop
+ * the build but that the author should know about.
+ */
+function validateFeedsAndLayout(manifest, contentTypes, capabilities) {
+  const notes = [];
+  const declared = manifest.feeds === undefined ? [] : manifest.feeds;
+
+  if (!Array.isArray(declared) || declared.length > MAX_FEEDS) {
+    throw new BuildError(
+      `manifest "feeds" must be an array with at most ${MAX_FEEDS} entries`,
+    );
+  }
+
+  const feedIds = new Set();
+  const customIds = [];
+
+  for (const [index, feed] of declared.entries()) {
+    const where = `manifest "feeds[${index}]"`;
+    if (!isPlainObject(feed)) throw new BuildError(`${where} must be an object`);
+    checkKeys(feed, ["id", "name", "content_type"], where);
+
+    if (typeof feed.id !== "string" || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(feed.id)) {
+      throw new BuildError(
+        `${where} has an invalid id. Use 1-64 characters of a-z, 0-9, "_" or "-", starting with a letter or digit`,
+      );
+    }
+    if (feedIds.has(feed.id)) {
+      throw new BuildError(`feed "${feed.id}" is declared more than once`);
+    }
+    feedIds.add(feed.id);
+
+    checkLabel(`name of feed "${feed.id}"`, feed.name);
+
+    if (feed.content_type !== undefined && !contentTypes.has(feed.content_type)) {
+      throw new BuildError(
+        `feed "${feed.id}" has content_type ${JSON.stringify(feed.content_type)}, which is not in content_types`,
+      );
+    }
+
+    if (LISTING_CAPABILITIES.includes(feed.id)) {
+      if (capabilities.has(feed.id)) {
+        throw new BuildError(
+          `feed "${feed.id}" is already offered by the "${feed.id}" capability: declare it once`,
+        );
+      }
+    } else if (CAPABILITIES.has(feed.id)) {
+      throw new BuildError(
+        `feed id "${feed.id}" is reserved: it is the name of a capability`,
+      );
+    }
+
+    if (!LISTING_CAPABILITIES.includes(feed.id)) customIds.push(feed.id);
+  }
+
+  // Every feed the app can show: a declared listing capability is a feed too.
+  const known = new Set(feedIds);
+  for (const id of LISTING_CAPABILITIES) {
+    if (capabilities.has(id)) known.add(id);
+  }
+
+  if (manifest.layout === undefined) return notes;
+
+  if (!isPlainObject(manifest.layout)) {
+    throw new BuildError('manifest "layout" must be an object');
+  }
+  checkKeys(manifest.layout, ["sections"], 'manifest "layout"');
+
+  const sections = manifest.layout.sections;
+  if (
+    !Array.isArray(sections) ||
+    sections.length === 0 ||
+    sections.length > MAX_LAYOUT_SECTIONS
+  ) {
+    throw new BuildError(
+      `manifest "layout.sections" must be an array of 1-${MAX_LAYOUT_SECTIONS} sections`,
+    );
+  }
+
+  const used = new Set();
+  for (const [index, section] of sections.entries()) {
+    const where = `layout section ${index + 1}`;
+    if (!isPlainObject(section)) throw new BuildError(`${where} must be an object`);
+    checkKeys(section, ["component", "feed", "title"], where);
+
+    if (typeof section.component !== "string" || !LAYOUT_COMPONENTS.has(section.component)) {
+      throw new BuildError(
+        `${where} has an unknown component ${JSON.stringify(section.component)}. Supported: ${[...LAYOUT_COMPONENTS].join(", ")}`,
+      );
+    }
+    if (typeof section.feed !== "string" || !known.has(section.feed)) {
+      throw new BuildError(
+        `${where} uses feed ${JSON.stringify(section.feed)}, which this extension does not offer`,
+      );
+    }
+    if (used.has(section.feed)) {
+      throw new BuildError(`layout uses feed "${section.feed}" more than once`);
+    }
+    used.add(section.feed);
+
+    if (section.title !== undefined) checkLabel(`title of ${where}`, section.title);
+
+    if (section.component === "grid" && index !== sections.length - 1) {
+      throw new BuildError(
+        "a grid section must be the last one: it keeps growing as pages load",
+      );
+    }
+  }
+
+  for (const id of customIds) {
+    if (!used.has(id)) {
+      notes.push(
+        `feed "${id}" is not in the layout, so the source page never shows it`,
+      );
+    }
+  }
+
+  return notes;
+}
 
 function validateImageHeaders(value) {
   if (value === undefined) return;
@@ -415,6 +569,7 @@ function readManifest(dir) {
   }
   const origins = allowedOrigins.map(normalizeOrigin);
   validateImageHeaders(manifest.image_headers);
+  const notes = validateFeedsAndLayout(manifest, contentTypes, capabilities);
 
   return {
     id,
@@ -425,6 +580,7 @@ function readManifest(dir) {
     capabilities: [...capabilities],
     entry,
     allowedOrigins: origins,
+    notes,
     text,
   };
 }
@@ -808,7 +964,8 @@ async function buildOne(dir, args) {
   );
   console.log(`  source   ${rel(source.file)} (${source.language})`);
 
-  const { js, notes } = await bundle(source, args.minify);
+  const { js, notes: bundleNotes } = await bundle(source, args.minify);
+  const notes = [...manifest.notes, ...bundleNotes];
   const script = Buffer.from(js, "utf8");
 
   if (script.length > MAX_ENTRY_BYTES) {
