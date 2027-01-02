@@ -8,7 +8,7 @@
 export function parseHttpUrl(url, base) {
   if (!url || !url.trim()) return null;
   try {
-    const parsed = Url.parse(url, base);
+    const parsed = base === undefined ? Url.parse(url) : Url.parse(url, base);
     if (!["http:", "https:"].includes(parsed.protocol)) return null;
     // Url.parse does not expose credentials separately.
     if (/^https?:\/\/[^/?#]*@/i.test(parsed.href)) return null;
