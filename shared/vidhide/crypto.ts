@@ -32,7 +32,7 @@ export function encrypt(value: string, hostname: string) {
   return Bytes.toHex(encrypted);
 }
 
-export function decrypt(value: string, hostname) {
+export function decrypt(value: string, hostname: string) {
   const decrypted = Crypto.aes128CbcDecrypt(
     Bytes.fromHex(value),
     generateKey(),
