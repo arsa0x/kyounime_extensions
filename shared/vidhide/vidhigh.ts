@@ -1,86 +1,49 @@
-const STREAM_PRIORITY = ["hls", "hls_alt", "tiktok", "tiktok_alt"];
+import { encrypt, decrypt } from "./crypto.js";
 
-function selectStream(stream) {
+const STREAM_PRIORITY = ["hls", "hls_alt", "tiktok", "tiktok_alt"] as const;
+
+function selectStream(stream: unknown): string {
+  if (!stream || typeof stream !== "object") throw new Error("No playable stream found");
+  const values = stream as Record<string, unknown>;
   for (const key of STREAM_PRIORITY) {
-    const url = stream?.[key];
-
-    if (typeof url === "string" && url.startsWith("https://")) {
-      return url;
-    }
+    const url = values[key];
+    if (typeof url === "string" && url.startsWith("https://")) return url;
   }
-
   throw new Error("No playable stream found");
 }
 
-export async function resolveVidhigh(url) {
-  const page = await fetch(url, {
-    redirect: "follow",
-  });
+export async function resolveVidhigh(url: string): Promise<string> {
+  // The caller already followed redirects and supplied the final embed URL.
+  const page = Url.parse(url);
+  const id = page.pathname.split("/").filter(Boolean).pop();
+  if (!id) throw new Error("Video ID not found");
 
-  if (!page.ok) {
-    throw new Error(`Failed to load embed: ${page.status}`);
-  }
-
-  const finalUrl = new URL(page.url);
-  const origin = finalUrl.origin;
-  const hostname = finalUrl.hostname;
-
-  const id = finalUrl.pathname.split("/").filter(Boolean).pop();
-
-  if (!id) {
-    throw new Error("Video ID not found");
-  }
-
-  const headers = {
-    Referer: finalUrl.href,
-    Origin: origin,
-  };
-
-  // Fetch stream metadata
-  const streamUrl = new URL("/api/stream", origin);
-  streamUrl.searchParams.set("s", id);
-
-  const streamResponse = await fetch(streamUrl, {
-    headers,
-  });
-
+  const headers = { referer: page.href, origin: page.origin };
+  const http = new Http(page.origin, { headers, cookies: true });
+  const streamResponse = await http.get("/api/stream", { query: { s: id } });
   if (!streamResponse.ok) {
-    throw new Error(`Stream API failed: ${streamResponse.status}`);
+    throw new Error(`Stream API failed: ${streamResponse.statusCode}`);
   }
 
-  const metadata = await streamResponse.json();
-
-  // Encrypt video ID
-  const encrypted = encrypt(id, hostname);
-
-  // Fetch encrypted tracking data
-  const trackingUrl = new URL("/api/stream/tracking", origin);
-  trackingUrl.searchParams.set("c", encrypted);
-  trackingUrl.searchParams.set("transport", "body");
-
-  const trackingResponse = await fetch(trackingUrl, {
-    headers,
+  const trackingResponse = await http.get("/api/stream/tracking", {
+    query: { c: encrypt(id, page.hostname), transport: "body" },
   });
-
   if (!trackingResponse.ok) {
-    throw new Error(`Tracking API failed: ${trackingResponse.status}`);
+    throw new Error(`Tracking API failed: ${trackingResponse.statusCode}`);
   }
 
-  let tracking = trackingResponse.headers.get("x-tracking");
-
+  let tracking = trackingResponse.headers["x-tracking"];
   if (!tracking) {
-    const body = await trackingResponse.json();
-    tracking = body.tracking;
+    const body: unknown = JSON.parse(trackingResponse.text);
+    if (body && typeof body === "object" && "tracking" in body && typeof body.tracking === "string") {
+      tracking = body.tracking;
+    }
   }
+  if (!tracking) throw new Error("Tracking payload not found");
 
-  if (!tracking) {
-    throw new Error("Tracking payload not found");
+  const data: unknown = JSON.parse(decrypt(tracking, page.hostname));
+  if (!data || typeof data !== "object" || !("stream" in data)) {
+    throw new Error("Invalid stream payload");
   }
-
-  const decrypted = decrypt(tracking, hostname);
-
-  const data =
-    typeof decrypted === "string" ? JSON.parse(decrypted) : decrypted;
-
   return selectStream(data.stream);
 }
