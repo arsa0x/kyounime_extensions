@@ -1,5 +1,3 @@
-import { createCipheriv, createDecipheriv } from "node:crypto";
-
 const keyChars = ["𝕊", "𝔼", "𝕮", "𝚁", "𝔼", "𝚃", "𝓚", "𝓔", "𝓨", "𝟙", "𝟚", "𝟛"];
 
 const saltChars = ["🔐", "🗝️", "🔑", "🚪", "🛡️", "⚡"];
@@ -25,26 +23,21 @@ function generateIV(hostname) {
 }
 
 export function encrypt(value, hostname) {
-  const cipher = createCipheriv(
-    "aes-128-cbc",
+  const encrypted = Crypto.aes128CbcEncrypt(
+    Bytes.fromUtf8(value),
     generateKey(),
     generateIV(hostname),
   );
 
-  return Buffer.concat([cipher.update(value, "utf8"), cipher.final()]).toString(
-    "hex",
-  );
+  return Bytes.toHex(encrypted);
 }
 
 export function decrypt(value, hostname) {
-  const decipher = createDecipheriv(
-    "aes-128-cbc",
+  const decrypted = Crypto.aes128CbcDecrypt(
+    Bytes.fromHex(value),
     generateKey(),
     generateIV(hostname),
   );
 
-  return Buffer.concat([
-    decipher.update(Buffer.from(value, "hex")),
-    decipher.final(),
-  ]).toString("utf8");
+  return Bytes.toUtf8(decrypted);
 }
