@@ -3,7 +3,7 @@
 // Otakudesu's own player pages (".../dstream/<name>/?id=..."). The page holds
 // the video address in its inline script, so no JavaScript has to run.
 
-import { absoluteUrl, formatOf, parseHttpUrl } from "../../shared/media.js";
+import { absoluteUrl, formatOf, parseHttpUrl } from "../../shared/tools/media.js";
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
