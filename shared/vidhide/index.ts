@@ -89,6 +89,13 @@ async function fetchPage(startUrl: string, headers: Record<string, string>) {
   throw new Error("the embed page redirected too many times");
 }
 
+/** @param {string} hostname */
+function isVidhigh(hostname: string) {
+  return ["vidhigh-stream.com", "vidhigh-embed.com"].some(
+    (domain) => hostname === domain || hostname.endsWith("." + domain),
+  );
+}
+
 /** @param {string} url */
 export function isVidhide(url: string) {
   const parsed = parseHttpUrl(url);
@@ -119,8 +126,7 @@ export async function resolveVidhide({ url, label, headers }: MediaSource) {
   let stream;
 
   if (
-    page.hostname === "vidhigh-stream.com" ||
-    page.hostname.endsWith(".vidhigh-stream.com")
+    isVidhigh(page.hostname)
   ) {
     stream = await resolveVidhigh(pageUrl);
   } else {
@@ -131,7 +137,7 @@ export async function resolveVidhide({ url, label, headers }: MediaSource) {
     throw new Error("no stream found in the embed page");
   }
 
-  const format = formatOf(stream) ?? (page.hostname === 'vidhigh-stream.com' || page.hostname.endsWith('.vidhigh-stream.com') ? 'hls' : undefined);
+  const format = formatOf(stream) ?? (isVidhigh(page.hostname) ? 'hls' : undefined);
   log('[vidhide] resolved', { host: Url.parse(stream).hostname, format });
 
   return {
