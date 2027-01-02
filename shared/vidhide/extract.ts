@@ -7,7 +7,7 @@ import { absoluteUrl } from "../tools/media.js";
 const STREAM_KEYS = ["hls4", "hls3", "hls2", "file"];
 
 /** @param {string} url */
-export function isHlsText(url) {
+export function isHlsText(url: string) {
   const lower = url.toLowerCase();
 
   return lower.includes("/hls") && lower.includes("master.txt");
@@ -20,9 +20,9 @@ export function isHlsText(url) {
  * @param {string} text
  * @returns {{ priority: number, value: string }[]}
  */
-export function findCandidates(text) {
+export function findCandidates(text: string) {
   /** @type {{ priority: number, value: string }[]} */
-  const found = [];
+  const found: { priority: number; value: string }[] = [];
 
   STREAM_KEYS.forEach((key, priority) => {
     const pattern = new RegExp(
@@ -56,9 +56,9 @@ export function findCandidates(text) {
  * @param {string} pageUrl The page's final URL, to resolve relative values.
  * @returns {string | null}
  */
-export function extractStream(html, pageUrl) {
+export function extractStream(html: string, pageUrl: string) {
   /** @type {{ priority: number, value: string }[]} */
-  const candidates = [];
+  const candidates: { priority: number; value: string }[] = [];
 
   for (const script of html.matchAll(/<script\b[^>]*>(.*?)<\/script\s*>/gis)) {
     candidates.push(...findCandidates(script[1]));
