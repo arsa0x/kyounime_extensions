@@ -9,7 +9,7 @@
  * Every method here can throw an `Error` (a rejected promise for async ones);
  * messages come straight from the host.
  *
- * Only `Http` and `Document` exist as runtime globals. `HttpResponse` and
+ * Only `Http`, `Document`, `Bytes` and `Crypto` exist as runtime globals. `HttpResponse` and
  * `Element` are type-only: use them in annotations, but not with
  * `instanceof`, which would throw a ReferenceError at runtime.
  */
@@ -223,3 +223,44 @@ declare class Element {
   /** The nearest ancestor-or-self matching the selector, or `undefined`. */
   closest(css: string): Element | undefined;
 }
+
+// ---------------------------------------------------------------------------
+// Bytes and cryptography
+// ---------------------------------------------------------------------------
+
+/** Conversions between `Uint8Array` and text, and PKCS#7 padding. */
+declare const Bytes: {
+  /** @throws on an odd length or a non-hex character. */
+  fromHex(text: string): Uint8Array;
+  /** Lowercase hex. */
+  toHex(data: Uint8Array): string;
+  /** Standard or URL-safe alphabet, padding optional, whitespace ignored. */
+  fromBase64(text: string): Uint8Array;
+  /** Standard alphabet with padding. */
+  toBase64(data: Uint8Array): string;
+  fromUtf8(text: string): Uint8Array;
+  /** @throws if the data is not valid UTF-8. */
+  toUtf8(data: Uint8Array): string;
+  /** `blockSize` is 1 to 255, default 16. */
+  pkcs7Pad(data: Uint8Array, blockSize?: number): Uint8Array;
+  /** @throws if the padding is invalid. */
+  pkcs7Unpad(data: Uint8Array, blockSize?: number): Uint8Array;
+};
+
+/** Ciphers and digests. MD5 and SHA-1 are only for sites that still use them. */
+declare const Crypto: {
+  /**
+   * PKCS#7 padding is added by the host.
+   * @throws unless `key` and `iv` are 16 bytes each.
+   */
+  aes128CbcEncrypt(data: Uint8Array, key: Uint8Array, iv: Uint8Array): Uint8Array;
+  /**
+   * PKCS#7 padding is checked and removed by the host.
+   * @throws on a wrong key or IV size, or data that does not decrypt.
+   */
+  aes128CbcDecrypt(data: Uint8Array, key: Uint8Array, iv: Uint8Array): Uint8Array;
+  md5(data: Uint8Array): Uint8Array;
+  sha1(data: Uint8Array): Uint8Array;
+  sha256(data: Uint8Array): Uint8Array;
+  hmacSha256(data: Uint8Array, key: Uint8Array): Uint8Array;
+};
