@@ -68,6 +68,7 @@ async function fetchPage(startUrl: string, headers: Record<string, string>) {
       throw error;
     }
 
+    log('[vidhide] page response', { host: target.host, status: response.statusCode, hop });
     const location = response.headers.location;
 
     if (response.statusCode >= 300 && response.statusCode < 400 && location) {
@@ -105,6 +106,7 @@ export function isVidhide(url: string) {
  */
 export async function resolveVidhide({ url, label, headers }: MediaSource) {
   if (!isVidhide(url)) return null;
+  log('[vidhide] resolving embed');
 
   const { url: pageUrl, html } = await fetchPage(url, pageHeaders(headers));
 
@@ -129,7 +131,8 @@ export async function resolveVidhide({ url, label, headers }: MediaSource) {
     throw new Error("no stream found in the embed page");
   }
 
-  const format = formatOf(stream);
+  const format = formatOf(stream) ?? (page.hostname === 'vidhigh-stream.com' || page.hostname.endsWith('.vidhigh-stream.com') ? 'hls' : undefined);
+  log('[vidhide] resolved', { host: Url.parse(stream).hostname, format });
 
   return {
     url: stream,
