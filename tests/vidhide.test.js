@@ -6,10 +6,10 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 import "./helpers/url.js";
-import { isVidhide, resolveVidhide } from "../shared/resolvers/vidhide/index.js";
-import { extractStream, findCandidates } from "../shared/resolvers/vidhide/extract.js";
-import { absoluteUrl, formatOf, parseHttpUrl } from "../shared/media.js";
-import { unpackPacked } from "../shared/unpack.js";
+import { isVidhide, resolveVidhide } from "../shared/vidhide/index.js";
+import { extractStream, findCandidates } from "../shared/vidhide/extract.js";
+import { absoluteUrl, formatOf, parseHttpUrl } from "../shared/tools/media.js";
+import { unpackPacked } from "../shared/tools/unpack.js";
 import { pack } from "./helpers/packer.js";
 
 const FIXTURES = path.join(
