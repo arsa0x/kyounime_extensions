@@ -5,6 +5,7 @@
 // "https://*.odvidhide.com" in allowed_origins, and need a version bump whenever
 // this folder's Vidhide files change.
 
+import type { MediaSource } from "@kyounime";
 import { resolveVidhigh } from "./vidhigh.js";
 import { extractStream } from "./extract.js";
 import { absoluteUrl, formatOf, parseHttpUrl } from "../tools/media.js";
@@ -23,9 +24,9 @@ const FORWARDED = ["referer", "origin", "user-agent", "accept-language"];
  * source, so cookies and tokens of the source site are left out here.
  * @param {Record<string, string> | undefined} source
  */
-function pageHeaders(source) {
+function pageHeaders(source: Record<string, string> | undefined) {
   /** @type {Record<string, string>} */
-  const headers = { "user-agent": USER_AGENT };
+  const headers: Record<string, string> = { "user-agent": USER_AGENT };
 
   for (const [name, value] of Object.entries(source ?? {})) {
     const lower = name.toLowerCase();
@@ -42,7 +43,7 @@ function pageHeaders(source) {
  * @param {string} startUrl
  * @param {Record<string, string>} headers
  */
-async function fetchPage(startUrl, headers) {
+async function fetchPage(startUrl: string, headers: Record<string, string>) {
   let url = startUrl;
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -88,7 +89,7 @@ async function fetchPage(startUrl, headers) {
 }
 
 /** @param {string} url */
-export function isVidhide(url) {
+export function isVidhide(url: string) {
   const parsed = parseHttpUrl(url);
   return (
     parsed !== null &&
@@ -102,7 +103,7 @@ export function isVidhide(url) {
  * @param {import("@kyounime").MediaSource} source
  * @returns {Promise<import("@kyounime").MediaSource | null>}
  */
-export async function resolveVidhide({ url, label, headers }) {
+export async function resolveVidhide({ url, label, headers }: MediaSource) {
   if (!isVidhide(url)) return null;
 
   const { url: pageUrl, html } = await fetchPage(url, pageHeaders(headers));
