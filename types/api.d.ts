@@ -9,7 +9,8 @@
  * Every method here can throw an `Error` (a rejected promise for async ones);
  * messages come straight from the host.
  *
- * Only `Http`, `Document`, `Bytes` and `Crypto` exist as runtime globals. `HttpResponse` and
+ * Only `Http`, `Document`, `Url`, `Bytes`, `Crypto` and `log` exist as runtime
+ * globals. `HttpResponse` and
  * `Element` are type-only: use them in annotations, but not with
  * `instanceof`, which would throw a ReferenceError at runtime.
  */
@@ -24,6 +25,11 @@ type HttpValue = string | number;
 interface HttpOptions {
   /** Headers sent with every request made by this client. */
   headers?: Record<string, HttpValue>;
+  /**
+   * Keep cookies the server sets and send them back. The jar is in memory and
+   * is lost when the runtime is unloaded.
+   */
+  cookies?: boolean;
 }
 
 interface HttpGetOptions {
@@ -90,6 +96,18 @@ declare class Http {
    * @param options.headers Extra headers, applied after the client defaults.
    */
   postForm(path: string, options?: HttpPostFormOptions): Promise<HttpResponse>;
+
+  /**
+   * The cookies the jar would send to the base URL.
+   * @throws unless created with `{ cookies: true }`.
+   */
+  cookies(): Record<string, string>;
+
+  /**
+   * Adds a cookie for the base URL, written like a `Set-Cookie` value.
+   * @throws unless created with `{ cookies: true }`.
+   */
+  setCookie(cookie: string): void;
 }
 
 /** The result of `Http.get` / `Http.post`. Non-2xx statuses do not throw. */
@@ -110,6 +128,12 @@ declare class HttpResponse {
    * are omitted, and repeated headers keep only one value.
    */
   readonly headers: Readonly<Record<string, string>>;
+
+  /** All values of one header, in order. The name is case-insensitive. */
+  headerValues(name: string): string[];
+
+  /** Name and value of each `Set-Cookie` header, without its attributes. */
+  readonly cookies: Readonly<Record<string, string>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -264,3 +288,48 @@ declare const Crypto: {
   sha256(data: Uint8Array): Uint8Array;
   hmacSha256(data: Uint8Array, key: Uint8Array): Uint8Array;
 };
+
+// ---------------------------------------------------------------------------
+// URLs and logging
+// ---------------------------------------------------------------------------
+
+interface ParsedUrl {
+  href: string;
+  origin: string;
+  /** With the colon, such as `"https:"`. */
+  protocol: string;
+  host: string;
+  hostname: string;
+  /** Empty for the scheme's default port. */
+  port: string;
+  pathname: string;
+  /** With `?`, or empty. */
+  search: string;
+  /** With `#`, or empty. */
+  hash: string;
+  /** Decoded parameters; the first value of a repeated name wins. */
+  query: Record<string, string>;
+  /** Every decoded parameter in order. */
+  params: [name: string, value: string][];
+}
+
+/** URL helpers. Not the browser `URL` class. All throw on an invalid URL. */
+declare const Url: {
+  parse(url: string, base?: string): ParsedUrl;
+  /** `url` resolved against `base`, like a link on the page `base`. */
+  resolve(url: string, base: string): string;
+  /**
+   * Each name in `params` replaces that name in `url`. An array repeats it,
+   * `null` or `undefined` removes it.
+   */
+  withQuery(
+    url: string,
+    params: Record<string, HttpValue | HttpValue[] | null | undefined>,
+  ): string;
+};
+
+/**
+ * Writes a debug line, labelled with the extension id, to stderr (`kyx`,
+ * desktop) or logcat (Android). Lines are cut at 4 KiB. Do not log secrets.
+ */
+declare function log(...values: unknown[]): void;
