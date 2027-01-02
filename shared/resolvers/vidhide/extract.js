@@ -3,6 +3,8 @@
 // Finding the stream inside a Vidhide embed page. Pure functions only (no
 // host globals), so they can be tested in Node against saved pages.
 
+import { unpackPacked } from "../../unpack";
+
 /** Keys that hold the stream, best first. */
 const STREAM_KEYS = ["hls4", "hls3", "hls2", "file"];
 
@@ -89,7 +91,10 @@ export function isHlsText(url) {
 export function formatOf(url) {
   const path = (splitUrl(url)?.path ?? "").toLowerCase();
 
-  if (path.endsWith(".m3u8") || (path.includes("/hls") && path.endsWith("/master.txt"))) {
+  if (
+    path.endsWith(".m3u8") ||
+    (path.includes("/hls") && path.endsWith("/master.txt"))
+  ) {
     return "hls";
   }
   if (path.endsWith(".mpd")) return "dash";
@@ -122,68 +127,39 @@ function encodeBase(value, radix) {
  * @param {string} text The text between the quotes.
  */
 function unescapeLiteral(text) {
-  return text.replace(/\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|[\s\S])/g, (_, escape) => {
-    switch (escape[0]) {
-      case "n": return "\n";
-      case "r": return "\r";
-      case "t": return "\t";
-      case "b": return "\b";
-      case "f": return "\f";
-      case "v": return "\v";
-      case "0": return "\0";
-      case "x":
-      case "u":
-        return escape.length > 1 ? String.fromCharCode(parseInt(escape.slice(1), 16)) : escape;
-      case "\n":
-      case "\r":
-      case "\u2028":
-      case "\u2029":
-        return "";
-      default:
-        return escape;
-    }
-  });
-}
-
-/**
- * Undoes the common Dean Edwards packer call:
- * `}('payload', radix, count, 'word|list'.split('|'), ...)`.
- * @param {string} script
- * @returns {string[]}
- */
-export function unpackPacked(script) {
-  const patterns = [
-    /\}\s*\(\s*'(.*?)'\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*'(.*?)'\s*\.split\(\s*'\|'\s*\)/gs,
-    /\}\s*\(\s*"(.*?)"\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*"(.*?)"\s*\.split\(\s*"\|"\s*\)/gs,
-  ];
-  /** @type {string[]} */
-  const unpacked = [];
-
-  for (const pattern of patterns) {
-    for (const match of script.matchAll(pattern)) {
-      const radix = Number(match[2]);
-      const count = Number(match[3]);
-
-      if (!(radix >= 2 && radix <= 62) || count > 100_000) continue;
-
-      const words = unescapeLiteral(match[4]).split("|");
-      // A Map: a word like "constructor" must not hit Object.prototype.
-      const dictionary = new Map();
-
-      for (let index = 0; index < count; index++) {
-        if (words[index]) dictionary.set(encodeBase(index, radix), words[index]);
+  return text.replace(
+    /\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|[\s\S])/g,
+    (_, escape) => {
+      switch (escape[0]) {
+        case "n":
+          return "\n";
+        case "r":
+          return "\r";
+        case "t":
+          return "\t";
+        case "b":
+          return "\b";
+        case "f":
+          return "\f";
+        case "v":
+          return "\v";
+        case "0":
+          return "\0";
+        case "x":
+        case "u":
+          return escape.length > 1
+            ? String.fromCharCode(parseInt(escape.slice(1), 16))
+            : escape;
+        case "\n":
+        case "\r":
+        case "\u2028":
+        case "\u2029":
+          return "";
+        default:
+          return escape;
       }
-
-      unpacked.push(
-        unescapeLiteral(match[1]).replace(
-          /\b[0-9A-Za-z]+\b/g,
-          (token) => dictionary.get(token) ?? token,
-        ),
-      );
-    }
-  }
-
-  return unpacked;
+    },
+  );
 }
 
 /**
@@ -208,7 +184,11 @@ export function findCandidates(text) {
       const value = match[1].replace(/\\\//g, "/").trim();
 
       if (!value) continue;
-      if (key === "file" && !value.toLowerCase().includes(".m3u8") && !isHlsText(value)) {
+      if (
+        key === "file" &&
+        !value.toLowerCase().includes(".m3u8") &&
+        !isHlsText(value)
+      ) {
         continue;
       }
 
