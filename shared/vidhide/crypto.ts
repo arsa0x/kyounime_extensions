@@ -2,8 +2,8 @@ const keyChars = ["𝕊", "𝔼", "𝕮", "𝚁", "𝔼", "𝚃", "𝓚", "𝓔"
 
 const saltChars = ["🔐", "🗝️", "🔑", "🚪", "🛡️", "⚡"];
 
-function charsToHex(chars) {
-  return chars.map((char) => char.codePointAt(0).toString(16)).join("");
+function charsToHex(chars: string[]) {
+  return chars.map((char) => char.codePointAt(0)!.toString(16)).join("");
 }
 
 function generateKey() {
@@ -11,18 +11,18 @@ function generateKey() {
 
   const hex = charsToHex(keyChars) + day.toString(16);
 
-  return Buffer.from(hex.slice(0, 32).padEnd(32, "0"), "hex");
+  return Bytes.fromHex(hex.slice(0, 32).padEnd(32, "0"));
 }
 
-function generateIV(hostname) {
-  const hostHex = Buffer.from(hostname, "utf8").toString("hex");
+function generateIV(hostname: string) {
+  const hostHex = Bytes.toHex(Bytes.fromUtf8(hostname));
 
   const hex = charsToHex(saltChars) + hostHex;
 
-  return Buffer.from(hex.slice(0, 32).padEnd(32, "0"), "hex");
+  return Bytes.fromHex(hex.slice(0, 32).padEnd(32, "0"));
 }
 
-export function encrypt(value, hostname) {
+export function encrypt(value: string, hostname: string) {
   const encrypted = Crypto.aes128CbcEncrypt(
     Bytes.fromUtf8(value),
     generateKey(),
@@ -32,7 +32,7 @@ export function encrypt(value, hostname) {
   return Bytes.toHex(encrypted);
 }
 
-export function decrypt(value, hostname) {
+export function decrypt(value: string, hostname) {
   const decrypted = Crypto.aes128CbcDecrypt(
     Bytes.fromHex(value),
     generateKey(),
