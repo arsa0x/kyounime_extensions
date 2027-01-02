@@ -1,7 +1,7 @@
 // @ts-check
 
-import { unpackPacked } from "../../unpack.js";
-import { absoluteUrl } from "../../media.js";
+import { unpackPacked } from "../tools/unpack.js";
+import { absoluteUrl } from "../tools/media.js";
 
 /** Keys that hold the stream, best first. */
 const STREAM_KEYS = ["hls4", "hls3", "hls2", "file"];
