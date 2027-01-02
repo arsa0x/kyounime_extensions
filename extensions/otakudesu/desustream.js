@@ -3,7 +3,7 @@
 // Otakudesu's own player pages (".../dstream/<name>/?id=..."). The page holds
 // the video address in its inline script, so no JavaScript has to run.
 
-import { absoluteUrl, formatOf, splitUrl } from "../../shared/resolvers/vidhide-extract.js";
+import { absoluteUrl, formatOf, parseHttpUrl } from "../../shared/media.js";
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
@@ -27,11 +27,11 @@ const SOURCE_TYPES = new Map([
 
 /** @param {string} url */
 export function isDesustream(url) {
-  const parsed = splitUrl(url);
+  const parsed = parseHttpUrl(url);
   return (
     parsed !== null &&
-    parsed.scheme === "https" &&
-    parsed.path.startsWith("/dstream/")
+    parsed.protocol === "https:" &&
+    parsed.pathname.startsWith("/dstream/")
   );
 }
 
@@ -85,11 +85,11 @@ export async function resolveDesustream({ url, label, headers }) {
 
   let pageUrl = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const target = splitUrl(pageUrl);
-    if (!target || target.scheme !== "https") throw new Error(`not an https address: ${pageUrl}`);
+    const target = parseHttpUrl(pageUrl);
+    if (!target || target.protocol !== "https:") throw new Error(`not an https address: ${pageUrl}`);
 
     // Throws, naming the origin, when it is not in allowed_origins.
-    const response = await new Http(target.origin, { headers: request }).get(target.pathAndQuery);
+    const response = await new Http(target.origin, { headers: request }).get(target.pathname + target.search);
 
     if (response.statusCode >= 300 && response.statusCode < 400) {
       const next = absoluteUrl(pageUrl, response.headers.location ?? "");
@@ -101,7 +101,7 @@ export async function resolveDesustream({ url, label, headers }) {
     if (!response.ok) throw new Error(`player page answered HTTP ${response.statusCode}`);
 
     const video = extractVideo(response.text, pageUrl);
-    if (!video) throw new Error(`no video address in ${target.path} (player layout not supported yet)`);
+    if (!video) throw new Error(`no video address in ${target.pathname} (player layout not supported yet)`);
 
     return {
       url: video.url,

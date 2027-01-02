@@ -1,165 +1,16 @@
 // @ts-check
 
-// Finding the stream inside a Vidhide embed page. Pure functions only (no
-// host globals), so they can be tested in Node against saved pages.
-
-import { unpackPacked } from "../../unpack";
+import { unpackPacked } from "../../unpack.js";
+import { absoluteUrl } from "../../media.js";
 
 /** Keys that hold the stream, best first. */
 const STREAM_KEYS = ["hls4", "hls3", "hls2", "file"];
-
-const DIGITS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-/**
- * Splits an http(s) URL. There is no `URL` class in the extension runtime.
- * @param {string} url
- * @returns {{ scheme: string, origin: string, host: string, path: string, query: string, pathAndQuery: string } | null}
- */
-export function splitUrl(url) {
-  const match = /^(https?):\/\/([^/?#\s]+)([^?#\s]*)(\?[^#\s]*)?(#.*)?$/i.exec(
-    String(url).trim(),
-  );
-
-  // No credentials in the authority (`user:pass@host`).
-  if (!match || match[2].includes("@")) return null;
-
-  const scheme = match[1].toLowerCase();
-  const host = match[2].toLowerCase();
-  const path = match[3] || "/";
-  const query = match[4] || "";
-
-  return {
-    scheme,
-    origin: `${scheme}://${host}`,
-    host,
-    path,
-    query,
-    pathAndQuery: path + query,
-  };
-}
-
-/**
- * Resolves `value` against the page it was found on. Anything that is not an
- * http(s) address (`javascript:`, `data:`, ...) gives `null`.
- * @param {string} base An absolute http(s) URL.
- * @param {string} value
- * @returns {string | null}
- */
-export function absoluteUrl(base, value) {
-  const target = String(value).trim();
-  const page = splitUrl(base);
-
-  if (!target || !page) return null;
-
-  if (/^[a-z][a-z0-9+.-]*:/i.test(target)) {
-    return splitUrl(target) ? target : null;
-  }
-
-  if (target.startsWith("//")) {
-    const absolute = `${page.scheme}:${target}`;
-    return splitUrl(absolute) ? absolute : null;
-  }
-
-  if (target.startsWith("/")) return page.origin + target;
-
-  const directory = page.path.slice(0, page.path.lastIndexOf("/") + 1);
-  /** @type {string[]} */
-  const segments = [];
-
-  for (const segment of (directory + target).split("/")) {
-    if (segment === "..") segments.pop();
-    else if (segment !== ".") segments.push(segment);
-  }
-
-  return page.origin + segments.join("/");
-}
 
 /** @param {string} url */
 export function isHlsText(url) {
   const lower = url.toLowerCase();
 
   return lower.includes("/hls") && lower.includes("master.txt");
-}
-
-/**
- * The format to report for a stream URL, or `undefined` to let the app work
- * it out. Vidhide serves HLS playlists as `.../master.txt`, which the app
- * cannot recognize by itself.
- * @param {string} url
- * @returns {"hls" | "dash" | "mp4" | "webm" | undefined}
- */
-export function formatOf(url) {
-  const path = (splitUrl(url)?.path ?? "").toLowerCase();
-
-  if (
-    path.endsWith(".m3u8") ||
-    (path.includes("/hls") && path.endsWith("/master.txt"))
-  ) {
-    return "hls";
-  }
-  if (path.endsWith(".mpd")) return "dash";
-  if (path.endsWith(".mp4") || path.endsWith(".m4v")) return "mp4";
-  if (path.endsWith(".webm")) return "webm";
-
-  return undefined;
-}
-
-/**
- * @param {number} value
- * @param {number} radix 2 to 62
- */
-function encodeBase(value, radix) {
-  if (value === 0) return "0";
-
-  let encoded = "";
-
-  for (let rest = value; rest > 0; rest = Math.floor(rest / radix)) {
-    encoded = DIGITS[rest % radix] + encoded;
-  }
-
-  return encoded;
-}
-
-/**
- * What a JavaScript string literal means, for the escapes a packer produces.
- * The page's own unpacker works on the evaluated string, so words glued to an
- * escape (`\\nvar`) only separate after this.
- * @param {string} text The text between the quotes.
- */
-function unescapeLiteral(text) {
-  return text.replace(
-    /\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|[\s\S])/g,
-    (_, escape) => {
-      switch (escape[0]) {
-        case "n":
-          return "\n";
-        case "r":
-          return "\r";
-        case "t":
-          return "\t";
-        case "b":
-          return "\b";
-        case "f":
-          return "\f";
-        case "v":
-          return "\v";
-        case "0":
-          return "\0";
-        case "x":
-        case "u":
-          return escape.length > 1
-            ? String.fromCharCode(parseInt(escape.slice(1), 16))
-            : escape;
-        case "\n":
-        case "\r":
-        case "\u2028":
-        case "\u2029":
-          return "";
-        default:
-          return escape;
-      }
-    },
-  );
 }
 
 /**

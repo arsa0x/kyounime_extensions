@@ -5,15 +5,11 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-import { isVidhide, resolveVidhide } from "../shared/resolvers/vidhide.js";
-import {
-  absoluteUrl,
-  extractStream,
-  findCandidates,
-  formatOf,
-  splitUrl,
-  unpackPacked,
-} from "../shared/resolvers/vidhide-extract.js";
+import "./helpers/url.js";
+import { isVidhide, resolveVidhide } from "../shared/resolvers/vidhide/index.js";
+import { extractStream, findCandidates } from "../shared/resolvers/vidhide/extract.js";
+import { absoluteUrl, formatOf, parseHttpUrl } from "../shared/media.js";
+import { unpackPacked } from "../shared/unpack.js";
 import { pack } from "./helpers/packer.js";
 
 const FIXTURES = path.join(
@@ -26,19 +22,10 @@ const PAGE = "https://odvidhide.com/embed/id";
 
 // ------------------------------------------------------------- urls
 
-test("splitUrl reads http(s) addresses and refuses everything else", () => {
-  assert.deepEqual(splitUrl("HTTPS://OdVidHide.com/embed/id?x=1#frag"), {
-    scheme: "https",
-    origin: "https://odvidhide.com",
-    host: "odvidhide.com",
-    path: "/embed/id",
-    query: "?x=1",
-    pathAndQuery: "/embed/id?x=1",
-  });
-  assert.equal(splitUrl("https://odvidhide.com")?.pathAndQuery, "/");
-
+test("parseHttpUrl accepts only credential-free HTTP(S) URLs", () => {
+  assert.equal(parseHttpUrl("HTTPS://OdVidHide.com/embed/id?x=1#frag")?.origin, "https://odvidhide.com");
   for (const bad of ["javascript:alert(1)", "ftp://x.test/a", "//x.test/a", "https://u:p@x.test/", "https://x .test/", ""]) {
-    assert.equal(splitUrl(bad), null, bad);
+    assert.equal(parseHttpUrl(bad), null, bad);
   }
 });
 

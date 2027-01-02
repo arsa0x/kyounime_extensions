@@ -6,7 +6,8 @@
 // this folder's Vidhide files change.
 
 import { resolveVidhigh } from "./vidhigh.js";
-import { absoluteUrl, extractStream, formatOf, splitUrl } from "./extract.js";
+import { extractStream } from "./extract.js";
+import { absoluteUrl, formatOf, parseHttpUrl } from "../../media.js";
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
@@ -45,7 +46,7 @@ async function fetchPage(startUrl, headers) {
   let url = startUrl;
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const target = splitUrl(url);
+    const target = parseHttpUrl(url);
 
     if (!target) throw new Error(`not an http(s) address: ${url}`);
 
@@ -54,7 +55,7 @@ async function fetchPage(startUrl, headers) {
 
     try {
       response = await new Http(target.origin, { headers }).get(
-        target.pathAndQuery,
+        target.pathname + target.search,
       );
     } catch (error) {
       if (hop > 0) {
@@ -88,10 +89,10 @@ async function fetchPage(startUrl, headers) {
 
 /** @param {string} url */
 export function isVidhide(url) {
-  const parsed = splitUrl(url);
+  const parsed = parseHttpUrl(url);
   return (
     parsed !== null &&
-    parsed.scheme === "https" &&
+    parsed.protocol === "https:" &&
     /^(?:[^:]+\.)?odvidhide\.com(?::443)?$/.test(parsed.host)
   );
 }
@@ -106,7 +107,7 @@ export async function resolveVidhide({ url, label, headers }) {
 
   const { url: pageUrl, html } = await fetchPage(url, pageHeaders(headers));
 
-  const page = splitUrl(pageUrl);
+  const page = parseHttpUrl(pageUrl);
 
   if (!page) {
     throw new Error("invalid embed page URL");
@@ -115,8 +116,8 @@ export async function resolveVidhide({ url, label, headers }) {
   let stream;
 
   if (
-    page.host === "vidhigh-stream.com" ||
-    page.host.endsWith(".vidhigh-stream.com")
+    page.hostname === "vidhigh-stream.com" ||
+    page.hostname.endsWith(".vidhigh-stream.com")
   ) {
     stream = await resolveVidhigh(pageUrl);
   } else {
